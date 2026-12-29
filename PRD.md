@@ -153,6 +153,8 @@ If a value is not visible, the AI must return "not found". It must never guess.
 
 These are starting targets. Review them after the first baseline test.
 
+**Update, 30 December 2026:** the final test was shortened to the first 100 invoices (58 correct, 42 with errors) and two models. See [results/test.md](results/test.md).
+
 If the two accuracy goals conflict, **catching errors comes first**. An extra review costs a minute, while a missed error damages trust.
 
 Report results separately for PDFs, scans and photos, and include the range. For example, catching 76 of 80 means the true rate is likely between 88% and 99%.

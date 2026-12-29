@@ -78,6 +78,8 @@ The backend and `evaluate.py` both use `pipeline.py`, so the scores describe the
 
 **Test invoices:** 50 for development and 200 for the final test (120 correct, 80 with planted errors), all made by a script. Some are made to look like scans and photos. For a stronger test, print and photograph a few by hand. Never tune the prompts on the 200.
 
+**What was run:** the first 100 of the 200 (58 correct, 42 with errors), with two models. It was shortened to save time before any scores were seen. See [results/test.md](results/test.md).
+
 | `evaluate.py` reports | Target |
 |---|---|
 | Key fields read correctly, for each model | At least 95% |

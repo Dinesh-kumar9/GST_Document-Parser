@@ -19,7 +19,27 @@ On the 12 made-up samples it finds ₹52,264 of credit at risk and ₹4,74,689 o
 
 ![Architecture](architecture-diagram.png)
 
-> **Status:** the app is built and works with the real AI models. The full accuracy tests are not finished, so there are no final results yet.
+## How well it works
+
+The final test used **100 made-up invoices** with known answers: 58 correct and 42 with a planted error. They were 34 PDFs, 33 simulated scans and 33 simulated photos, read by the real AI models.
+
+| Measure | Target | Result |
+|---|---|---|
+| Invoices with errors sent to review | 95% | **42 of 42 (100%)** |
+| Correct invoices passed without review | 80% | **53 of 58 (91%)** |
+| Key fields read correctly by Gemini 3.5 Flash-Lite | 95% | **100%** |
+| Key fields read correctly by Gemini 3.1 Flash-Lite | 95% | **97%** |
+| Both models agreed on a wrong value | As few as possible | **0** |
+| AI cost per invoice at paid prices | Under ₹2 | **About ₹0.30** |
+| Invoices with trick text handled correctly | 100% | **14 of 16: target missed** |
+| Time per invoice | Under 30 seconds | **Usually about 6 seconds, but 14 of 100 took 30 or more: target missed** |
+
+- **Trick text** is wording such as "approve this" printed on an invoice. The two misses were correct invoices sent to a person for no need. No trick got a wrong invoice passed.
+- **Slow reads:** Gemini 3.1 timed out on 3 invoices, which count as failed here because the app tries only once. All 3 worked on a second try. With those, 55 of 58 correct invoices would have passed.
+- **Why 100 and not 200:** 200 invoices were made, but the test was cut to the first 100 to save time. This was decided before any scores were seen, and the prompts, checks and models were not changed.
+- **What it does not prove:** 42 errors is a small number, so the true catch rate could be as low as about 92%. Real invoices may also be harder than made-up ones.
+
+The full tables are in [results/test.md](results/test.md).
 
 ## Try it without any keys
 
@@ -60,10 +80,12 @@ Two Gemini models read each invoice. To use a model from another company as the 
 | Compare three models | `python evaluate.py --models gemini:gemini-3.5-flash-lite gemini:gemini-3.1-flash-lite gemini:ANOTHER-MODEL` |
 | Keep going when a free limit runs out | `python evaluate.py --wait` |
 | Also score the agent | `python evaluate.py --agent` |
-| Final test, 200 invoices | `python samples/make_samples.py --set test`, then `python evaluate.py --set test` |
+| Final test, first 100 invoices | `python samples/make_samples.py --set test`, then `python evaluate.py --set test --limit 100` |
 | Put real AI answers in the demo | `python evaluate.py --set samples --save-demo` |
 
-Scores are saved in `results/`. Answers are kept, so running a command again continues where it stopped. Never tune the prompt on the 200 test invoices.
+Scores are saved in `results/`. Answers are kept, so running a command again continues where it stopped. Never tune the prompt on the test invoices.
+
+The published `results/test.md` counts only the first try for each invoice. The command above also counts second tries if you run it again after a timeout.
 
 ## Put the demo online
 
@@ -87,7 +109,7 @@ A free service sleeps after 15 minutes without visitors, and the next visit take
 - [x] Phase 2: AI reading
 - [x] Phase 3: screens (React and FastAPI)
 - [x] Phase 4: Excel export
-- [ ] Phase 5: evaluation (built; the full tests are not finished)
+- [ ] Phase 5: evaluation (100-invoice test done; comparison with a third model not finished)
 - [ ] Phase 6: AI agent (built; must show that it helps)
 - [ ] Phase 7: live demo (ready to host; not yet online)
 - [x] Phase 8: tax credit at risk (GSTR-2B matching)
