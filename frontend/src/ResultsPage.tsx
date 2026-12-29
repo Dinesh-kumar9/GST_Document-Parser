@@ -1,54 +1,71 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, exportUrl, messageOf, type Detail, type Outcome, type Status, type Summary } from './api'
 import { goTo } from './App'
-import { StatusTag } from './StatusTag'
+import { CheckStrip, Empty, Icon, PageHead, StatusTag } from './ui'
 
 const STATUSES: Status[] = ['Passed', 'Needs review', 'Approved', 'Corrected and approved', 'Rejected']
 const OUTCOMES: Record<Outcome, [string, string]> = {
-  pass: ['✓ Pass', 'good'], fail: ['✕ Fail', 'bad'], 'cannot check': ['? Cannot check', 'warn'], 'not applicable': ['– Not applicable', ''],
+  pass: ['Pass', 'good'], fail: ['Fail', 'bad'], 'cannot check': ['Cannot check', 'warn'], 'not applicable': ['Not applicable', ''],
 }
 
 type Props = { clientId: number; invoices: Summary[]; chosen: number | null; person: string; refresh: () => Promise<void> }
 
 export function ResultsPage({ clientId, invoices, chosen, person, refresh }: Props) {
   const [only, setOnly] = useState<Status | null>(null)
+  const [search, setSearch] = useState('')
   if (!invoices.length) {
-    return <><h2>Results</h2><p>No invoices yet. <a href="#/upload">Upload some</a></p></>
+    return (
+      <>
+        <PageHead title="Results" />
+        <Empty title="No invoices yet"><p>Checked invoices appear here.</p><a className="button main" href="#/upload">Upload invoices</a></Empty>
+      </>
+    )
   }
-  const shown = invoices.filter((item) => !only || item.status === only)
+  const words = search.trim().toLowerCase()
+  const shown = invoices.filter((item) => (!only || item.status === only)
+    && [item.filename, item.supplier_name, item.invoice_number].some((text) => text?.toLowerCase().includes(words)))
   const selected = invoices.find((item) => item.id === chosen)
   return (
     <>
-      <div className="row between">
-        <h2>Results</h2>
-        <a className="button main" href={exportUrl(clientId)} download>Download Excel file</a>
-      </div>
-      <div className="counts" role="group" aria-label="Show only one status">
-        {STATUSES.map((status) => (
-          <button key={status} type="button" aria-pressed={only === status} onClick={() => setOnly(only === status ? null : status)}>
-            <strong>{invoices.filter((item) => item.status === status).length}</strong>{status}
-          </button>
-        ))}
-      </div>
+      <PageHead title="Results" note={`${invoices.length} invoices checked`}>
+        <a className="button main" href={exportUrl(clientId)} download><Icon name="download" />Download Excel file</a>
+      </PageHead>
       <div className={selected ? 'results open' : 'results'}>
-        <div className="scroll">
-          <table>
-            <thead><tr><th>File</th><th>Status</th><th>Supplier</th><th>Invoice number</th><th>Date</th><th className="number">Total</th></tr></thead>
-            <tbody>
-              {shown.map((item) => (
-                <tr key={item.id} className={item.id === chosen ? 'chosen' : undefined}>
-                  <td><a href={`#/results/${item.id}`}>{item.filename}</a></td>
-                  <td><StatusTag status={item.status} /></td>
-                  <td>{item.supplier_name}</td>
-                  <td className="code">{item.invoice_number}</td>
-                  <td>{item.invoice_date}</td>
-                  <td className="number">{item.invoice_total}</td>
-                </tr>
+        <section className="panel" aria-label="Invoices">
+          <div className="bar">
+            <div className="filters" role="group" aria-label="Show only one status">
+              <button type="button" aria-pressed={!only} onClick={() => setOnly(null)}>All <b>{invoices.length}</b></button>
+              {STATUSES.map((status) => (
+                <button key={status} type="button" aria-pressed={only === status} onClick={() => setOnly(status)}>
+                  {status} <b>{invoices.filter((item) => item.status === status).length}</b>
+                </button>
               ))}
-            </tbody>
-          </table>
-          {!shown.length && <p>No invoices have this status.</p>}
-        </div>
+            </div>
+            <label className="search"><Icon name="search" />
+              <input type="search" aria-label="Search invoices" placeholder="File, supplier or number" value={search}
+                onChange={(event) => setSearch(event.target.value)} />
+            </label>
+          </div>
+          <div className="table">
+            <table>
+              <thead><tr><th>File</th><th>Status</th><th>13 checks</th><th>Supplier</th><th>Invoice number</th><th>Date</th><th className="number">Total (₹)</th></tr></thead>
+              <tbody>
+                {shown.map((item) => (
+                  <tr key={item.id} className={item.id === chosen ? 'chosen' : undefined}>
+                    <td><a href={`#/results/${item.id}`}>{item.filename}</a></td>
+                    <td><StatusTag status={item.status} /></td>
+                    <td><CheckStrip outcomes={item.outcomes} /></td>
+                    <td>{item.supplier_name}</td>
+                    <td className="code">{item.invoice_number}</td>
+                    <td>{item.invoice_date}</td>
+                    <td className="number">{item.invoice_total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!shown.length && <p className="none">No invoices match.</p>}
+        </section>
         {selected && <InvoiceDetail key={selected.id} item={selected} person={person} refresh={refresh} />}
       </div>
     </>
@@ -75,24 +92,24 @@ function InvoiceDetail({ item, person, refresh }: { item: Summary; person: strin
     }
   }
   return (
-    <aside className="card" aria-label={`Details of ${item.filename}`}>
-      <div className="row between"><h3>{item.filename}</h3><a href="#/results">Close</a></div>
-      <div className="row between">
+    <aside className="panel detail" aria-label={`Details of ${item.filename}`}>
+      <div className="bar"><h2>{item.filename}</h2><a className="button square" href="#/results" aria-label="Close details"><Icon name="close" /></a></div>
+      <div className="bar">
         <StatusTag status={item.status} />
         {item.status === 'Needs review'
           ? <a href={`#/review/${item.id}`}>Review</a>
-          : <button type="button" className="quiet" onClick={reopen}>Send back to review</button>}
+          : <button type="button" className="small" onClick={reopen}>Send back to review</button>}
       </div>
       {problem && <p className="notice bad" role="alert">{problem}</p>}
-      {item.reasons.length > 0 && <><h4>Reasons when checked</h4><ul>{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></>}
-      <div className="tabs" role="group" aria-label="What to show">
+      {item.reasons.length > 0 && <><h3>Reasons when checked</h3><ul className="reasons">{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></>}
+      <div className="filters" role="group" aria-label="What to show">
         {TABS.map((name) => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}
       </div>
       {!detail ? !problem && <p>Loading…</p> : tab === 'Checks' ? (
         <List empty="The AI could not read this invoice, so no checks were run.">
           {detail.checks.map((check) => (
             <li key={check.id}>
-              <div className="row between"><strong>{check.name}</strong><span className={`tag ${OUTCOMES[check.outcome][1]}`}>{OUTCOMES[check.outcome][0]}</span></div>
+              <div className="bar"><strong>{check.name}</strong><span className={`tag ${OUTCOMES[check.outcome][1]}`}>{OUTCOMES[check.outcome][0]}</span></div>
               {check.message}
             </li>
           ))}

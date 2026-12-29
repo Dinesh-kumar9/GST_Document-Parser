@@ -65,6 +65,7 @@ def summary_json(row: sqlite3.Row) -> dict:
         "id": row["id"], "filename": row["filename"], "status": row["status"], "reasons": json.loads(row["reasons"]),
         "supplier_name": invoice.supplier_name, "invoice_number": invoice.invoice_number,
         "invoice_date": invoice.invoice_date, "invoice_total": invoice.invoice_total,
+        "outcomes": [check.outcome for check in store.checks_of(row)],
     }
 
 

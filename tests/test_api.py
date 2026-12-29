@@ -53,6 +53,8 @@ def add_samples(client) -> list[dict]:
 def test_from_samples_to_excel(demo):
     added = add_samples(demo)
     assert [item["status"] for item in added].count("Passed") == 3
+    assert len(added[0]["outcomes"]) == 13 and "fail" not in added[0]["outcomes"]
+    assert added[3]["outcomes"].count("fail") == 1
     detail = demo.get("/api/invoices/4").json()
     assert detail["status"] == "Needs review" and "Tax looks wrong" in detail["reasons"][0]
     assert demo.get("/api/invoices/4/pages/1").content.startswith(b"\xff\xd8")

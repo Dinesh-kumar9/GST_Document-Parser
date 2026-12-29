@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
-import { api, ApiError, messageOf, type Status } from './api'
+import { api, ApiError, messageOf, type Outcome, type Status } from './api'
 
 export type BatchFile = { name: string; file?: File } // no file means a sample
-export type Item = { name: string; state: 'waiting' | 'reading' | 'done' | 'skipped'; status?: Status; id?: number; text: string }
+export type Item = { name: string; state: 'waiting' | 'reading' | 'done' | 'skipped'; status?: Status; id?: number; outcomes?: Outcome[]; text: string }
 
 /** Reads files one at a time, so a free limit can stop the rest. It keeps going if you change page. */
 export function useBatch(refresh: () => Promise<void>) {
@@ -28,7 +28,7 @@ export function useBatch(refresh: () => Promise<void>) {
       try {
         const added = await (file ? api.upload(clientId, file) : api.addSample(clientId, name))
         update(index, {
-          state: 'done', status: added.status, id: added.id, text: added.reasons.join(' ') || 'No problems were found.',
+          state: 'done', status: added.status, id: added.id, outcomes: added.outcomes, text: added.reasons.join(' ') || 'No problems were found.',
         })
         await refresh()
       } catch (error) {

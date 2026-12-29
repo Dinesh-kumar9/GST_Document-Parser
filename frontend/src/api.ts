@@ -22,6 +22,7 @@ export interface Summary {
   invoice_number: string | null
   invoice_date: string | null
   invoice_total: string | null
+  outcomes: Outcome[] // one for each of the 13 checks; empty if the invoice could not be read
 }
 export interface Check { id: string; name: string; outcome: Outcome; message: string; fields: string[] }
 export interface Suggestion { field: string; label: string; value: string | null; reason: string }

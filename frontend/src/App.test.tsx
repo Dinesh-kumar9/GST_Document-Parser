@@ -12,7 +12,7 @@ let demo: boolean
 let failUpload: { code: number; detail: string } | null
 
 const invoice = { supplier_name: 'Asha', supplier_gstin: 'WRONG', cgst: null, single_invoice: true, lines: [{ description: 'Paper', gst_rate: '18%' }] }
-const summary = (row: Row) => ({ ...row, supplier_name: 'Asha', invoice_number: '1', invoice_date: '1/1/26', invoice_total: '10' })
+const summary = (row: Row) => ({ ...row, supplier_name: 'Asha', invoice_number: '1', invoice_date: '1/1/26', invoice_total: '10', outcomes: ['fail'] })
 const detail = (row: Row) => ({
   ...summary(row), readable: true, invoice, page_count: 1, audit: [], ai_calls: [],
   checks: [{ id: 'C2', name: 'GSTIN format', outcome: 'fail', message: 'Bad GSTIN.', fields: ['supplier_gstin'] }],
@@ -76,6 +76,12 @@ test('correcting a value sends the change, and the next invoice opens', async ()
   await screen.findByAltText('Page 1 of b.pdf')
 })
 
+test('a problem leads to its field', async () => {
+  const user = await open('Review')
+  await user.click(await screen.findByRole('button', { name: 'Go to field' }))
+  expect(document.activeElement).toBe(screen.getByLabelText(/GSTIN · check this/))
+})
+
 test('changes are kept when you look at another invoice', async () => {
   const user = await open('Review')
   await user.type(await screen.findByLabelText('CGST'), '9')
@@ -136,10 +142,12 @@ test('live files need the made-up tick and a limited number', async () => {
 test('results can be filtered by status', async () => {
   rows[1]!.status = 'Passed'
   const user = await open('Results')
-  await user.click(await screen.findByRole('button', { name: /^1Passed/ }))
+  await user.click(await screen.findByRole('button', { name: 'Passed 1' }))
   const table = screen.getByRole('table')
   expect(within(table).queryByText('a.pdf')).toBeNull()
   within(table).getByText('b.pdf')
+  await user.type(screen.getByLabelText('Search invoices'), 'zzz')
+  await screen.findByText('No invoices match.')
 })
 
 test('withField changes one line and ignores unknown names', () => {

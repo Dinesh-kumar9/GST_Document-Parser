@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
+  build: { assetsInlineLimit: 0 }, // the backend allows only fonts and pictures that are separate files
   server: {
     host: 'localhost',
     port: 5173,
