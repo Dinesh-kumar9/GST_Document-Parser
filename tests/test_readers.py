@@ -89,6 +89,15 @@ def test_gemini_request_has_the_schema_and_is_not_stored(server, invoice):
     assert [part["type"] for part in parts] == ["image", "text"]
 
 
+@pytest.mark.parametrize("pages, pictures, has_note", [(1, 2, True), (2, 3, True), (3, 3, False)])
+def test_groq_gets_a_closeup_when_there_is_room(server, invoice, pages, pictures, has_note):
+    server.answer = groq_text(invoice.model_dump_json())
+    connect(GroqReader("key", "m"), server).read(to_pages(picture()) * pages)
+    system, user = server.requests[0]["messages"]
+    assert [part["type"] for part in user["content"]] == ["image_url"] * pictures + ["text"]
+    assert ("enlarged copy" in system["content"]) is has_note
+
+
 @pytest.mark.parametrize("kind, answer", READERS)
 @pytest.mark.parametrize("text", ["", "not json", '{"approved": true}', "[]"])
 def test_a_badly_formed_answer_is_an_error(server, kind, answer, text):

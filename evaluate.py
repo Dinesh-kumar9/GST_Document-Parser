@@ -3,7 +3,7 @@
     python samples/make_samples.py --set dev    make the invoices first
     python evaluate.py                          the 50 development invoices
     python evaluate.py --set test               the 200 test invoices; never tune on these
-    python evaluate.py --models gemini:gemini-3.8-flash groq:qwen/qwen3.8-27b gemini:gemini-3.5-flash-lite
+    python evaluate.py --models gemini:gemini-3.5-flash-lite groq:qwen/qwen3.8-27b gemini:gemini-3.6-flash
     python evaluate.py --agent                  also score the second look
 
 The first two models work as read A and read B, as in the app. Any others are only

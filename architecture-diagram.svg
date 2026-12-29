@@ -10,7 +10,7 @@
 <rect x="1135" y="30" width="20" height="20" rx="4" fill="#F1F3F8" stroke="#56607A" stroke-width="2"/>
 <text x="1163" y="45" font-size="14" font-weight="400" fill="#1B2333" text-anchor="start">Code does it</text>
 <rect x="30" y="216" width="1220" height="694" rx="16" fill="#FBFCFE" stroke="#A9B1C2" stroke-width="2" stroke-dasharray="8 6"/>
-<text x="50" y="243" font-size="15" font-weight="700" fill="#4A5368" text-anchor="start">On your laptop: one Streamlit app</text>
+<text x="50" y="243" font-size="15" font-weight="700" fill="#4A5368" text-anchor="start">On your laptop: React + FastAPI</text>
 <rect x="185" y="96" width="200" height="86" rx="10" fill="#DDF1F5" stroke="#0B6B7A" stroke-width="2"/>
 <text x="285.0" y="116" font-size="13" font-weight="700" fill="#0B6B7A" text-anchor="middle">AI</text>
 <text x="285.0" y="140" font-size="17" font-weight="700" fill="#1B2333" text-anchor="middle">Gemini</text>
@@ -33,7 +33,7 @@
 <text x="150.0" y="286" font-size="13" font-weight="700" fill="#B26A00" text-anchor="middle">Person</text>
 <text x="150.0" y="310" font-size="17" font-weight="700" fill="#1B2333" text-anchor="middle">1. Upload</text>
 <text x="150.0" y="330" font-size="13" font-weight="400" fill="#1B2333" text-anchor="middle">PDF, JPG or PNG</text>
-<text x="150.0" y="349" font-size="13" font-weight="400" fill="#4A5368" text-anchor="middle" font-family="Consolas, Menlo, monospace">app.py</text>
+<text x="150.0" y="349" font-size="13" font-weight="400" fill="#4A5368" text-anchor="middle" font-family="Consolas, Menlo, monospace">frontend/</text>
 <rect x="310" y="266" width="180" height="104" rx="10" fill="#F1F3F8" stroke="#56607A" stroke-width="2"/>
 <text x="400.0" y="286" font-size="13" font-weight="700" fill="#56607A" text-anchor="middle">Code</text>
 <text x="400.0" y="310" font-size="17" font-weight="700" fill="#1B2333" text-anchor="middle">2. Read twice</text>
@@ -74,7 +74,7 @@
 <text x="880.0" y="694" font-size="17" font-weight="700" fill="#1B2333" text-anchor="middle">6. Review</text>
 <text x="880.0" y="714" font-size="13" font-weight="400" fill="#1B2333" text-anchor="middle">Approve, correct</text>
 <text x="880.0" y="731" font-size="13" font-weight="400" fill="#1B2333" text-anchor="middle">or reject</text>
-<text x="880.0" y="750" font-size="13" font-weight="400" fill="#4A5368" text-anchor="middle" font-family="Consolas, Menlo, monospace">app.py</text>
+<text x="880.0" y="750" font-size="13" font-weight="400" fill="#4A5368" text-anchor="middle" font-family="Consolas, Menlo, monospace">frontend/</text>
 <rect x="1035" y="650" width="190" height="112" rx="10" fill="#F1F3F8" stroke="#56607A" stroke-width="2"/>
 <text x="1130.0" y="670" font-size="13" font-weight="700" fill="#56607A" text-anchor="middle">Code</text>
 <text x="1130.0" y="694" font-size="17" font-weight="700" fill="#1B2333" text-anchor="middle">7. Excel file</text>

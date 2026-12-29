@@ -13,8 +13,8 @@ from gstcheck.models import Invoice, ReadResult
 
 log = logging.getLogger(__name__)
 
-# Change this whenever the prompt changes, so old saved answers are not reused.
-PROMPT_VERSION = "v1"
+# Change this whenever the prompt or the pictures sent change, so old saved answers are not reused.
+PROMPT_VERSION = "v2"
 
 PROMPT = """You copy details from pictures of Indian GST invoices into JSON.
 

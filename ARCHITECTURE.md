@@ -20,7 +20,12 @@
 
 ```text
 gst-document-checker/
-├── app.py                 The screens (Streamlit)
+├── frontend/              The screens (React and TypeScript)
+│   └── src/               App, UploadPage, ReviewPage, ResultsPage, api.ts
+├── backend/
+│   ├── main.py            The web API (FastAPI); also serves the built screens
+│   └── workspace.py       Picks the database: one with keys, a private one for each demo visitor
+├── app.py                 The older Streamlit screens
 ├── evaluate.py            Scores the AI on invoices with known answers
 ├── gstcheck/
 │   ├── config.py          Settings, limits and API keys from .env
@@ -42,13 +47,15 @@ gst-document-checker/
 └── .env                   API keys (copy .env.example); never shared or put in Git
 ```
 
-The app and `evaluate.py` both use `pipeline.py`, so the scores describe the real product.
+The backend and `evaluate.py` both use `pipeline.py`, so the scores describe the real product.
+
+**Frontend and backend.** The React screens only show data and send what a person typed or clicked. The backend passes this to `gstcheck/`, which holds every rule, so a changed screen cannot pass an invoice. API keys never leave the backend. Files are sent one at a time, so a free limit stops the rest cleanly. There is no login, so the backend accepts requests only from its own address.
 
 ## 3. The AI parts
 
 | Part | Design |
 |---|---|
-| **Two reads** | Gemini and Qwen (on Groq), both on free plans. Different models are less likely to make the same mistake. If they differ on any field a check uses, a person decides |
+| **Two reads** | Gemini and Qwen (on Groq), both on free plans. Different models are less likely to make the same mistake. If they differ on any field a check uses, a person decides. Qwen also gets an enlarged picture of the top of page 1, because it misread GSTINs without it |
 | **Output control** | Models must answer in a fixed JSON format, and Pydantic rejects anything else. Models return text as printed; code turns it into dates and amounts |
 | **Agent** | Three read-only tools: zoom into an area, look up the supplier's past invoices, and rerun the checks with a trial value. At most three steps, then an answer. Every step is logged |
 | **Logging** | Each AI call saves its model, prompt version, time, tokens, errors and what it would cost on a paid plan |
@@ -107,4 +114,4 @@ Before Phase 2 you need free keys from Google AI Studio and Groq. Check the dail
 
 ## 8. Left out
 
-Login, several firms, real customer invoices, FastAPI, PostgreSQL and Docker. [ARCHITECTURE-later.md](ARCHITECTURE-later.md) covers these. RAG help on GST rules is a possible Phase 8.
+Login, several firms, real customer invoices, PostgreSQL and Docker. [ARCHITECTURE-later.md](ARCHITECTURE-later.md) covers these. RAG help on GST rules is a possible Phase 8.

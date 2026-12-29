@@ -7,7 +7,7 @@ Reads purchase invoices, checks the GST details and flags errors.
 
 Two different AI models read each invoice. Code compares the two reads and runs 13 GST checks. An invoice passes only if the reads agree and no check finds a problem. Everything else goes to a person, who can ask an AI agent for a second look. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Status:** the app is built and its tests pass using stand-in AI answers. It has **not yet been measured with the real AI models**, so there are no accuracy results yet.
+> **Status:** the app is built and works with the real AI models. The full accuracy tests are not finished, so there are no final results yet.
 
 ## Try it without any keys
 
@@ -15,8 +15,11 @@ Two different AI models read each invoice. Code compares the two reads and runs 
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-streamlit run app.py --server.address localhost
+cd frontend; npm install; npm run build; cd ..
+python -m uvicorn --factory backend.main:create_app --port 8010
 ```
+
+Then open http://localhost:8010. You need Python 3.12 and a current Node.js (built with version 24).
 
 Without API keys the app starts in **demo mode**: 12 sample invoices, saved answers and no AI calls. For now the saved answers are prepared from the known values. They are not real AI output, and the app says so.
 
@@ -32,12 +35,16 @@ If a free limit runs out, finished reads are kept. Try the rest later.
 
 | Task | Command |
 |---|---|
-| Open the app | `streamlit run app.py --server.address localhost` |
-| Run the tests (no keys needed) | `python -m pytest` |
+| Open the app | `python -m uvicorn --factory backend.main:create_app --port 8010` |
+| Work on the screens | Keep the app running, then `cd frontend; npm run dev` and open http://localhost:5173 |
+| Rebuild the screens after a change | `cd frontend; npm run build` |
+| Run the Python tests (no keys needed) | `python -m pytest` |
+| Run the frontend tests | `cd frontend; npm test` |
+| Open the older Streamlit screens | `streamlit run app.py --server.address localhost` |
 | Make the 50 development invoices | `python samples/make_samples.py --set dev` |
 | Score the AI on them | `python evaluate.py` |
 | Try 5 invoices first | `python evaluate.py --limit 5` |
-| Compare three models | `python evaluate.py --models gemini:gemini-3.8-flash groq:qwen/qwen3.8-27b gemini:ANOTHER-MODEL` |
+| Compare three models | `python evaluate.py --models gemini:gemini-3.5-flash-lite groq:qwen/qwen3.8-27b gemini:ANOTHER-MODEL` |
 | Also score the agent | `python evaluate.py --agent` |
 | Final test, 200 invoices | `python samples/make_samples.py --set test`, then `python evaluate.py --set test` |
 | Put real AI answers in the demo | `python evaluate.py --set samples --save-demo` |
@@ -46,16 +53,20 @@ Scores are saved in `results/`. Answers are kept, so running a command again con
 
 ## Put the demo online
 
-1. On [Streamlit Community Cloud](https://share.streamlit.io/), create an app from this repository with `app.py` as the main file. Choose Python 3.12.
-2. Add `DEMO_MODE = "on"` to the app's secrets. Do not add API keys; the demo does not need them.
+Use a web host that can run Python. It needs the built screens in `frontend/dist` and these settings:
+
+- `DEMO_MODE=on`. Each visitor then gets a private copy of the samples. Do not add API keys; the demo does not need them.
+- `ALLOWED_HOSTS=your-demo-address.example`. The app refuses requests for any other address.
+
+Run it as one process (one worker), because each visitor's demo belongs to the process that started it.
 
 ## Progress
 
 - [x] Phase 1: checks
-- [ ] Phase 2: AI reading (built; not yet run with real AI)
-- [x] Phase 3: screens
+- [x] Phase 2: AI reading
+- [x] Phase 3: screens (React and FastAPI)
 - [x] Phase 4: Excel export
-- [ ] Phase 5: evaluation (built; results need real AI)
+- [ ] Phase 5: evaluation (built; the full tests are not finished)
 - [ ] Phase 6: AI agent (built; must show that it helps)
 - [ ] Phase 7: live demo (demo mode built; not yet online)
 

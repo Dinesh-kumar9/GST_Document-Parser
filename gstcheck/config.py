@@ -33,7 +33,7 @@ class Settings:
 def load_settings() -> Settings:
     load_dotenv(ROOT / ".env")
     return Settings(
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         groq_model=os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b"),
         demo_mode=os.getenv("DEMO_MODE", "off").strip().lower() == "on",
         gemini_api_key=os.getenv("GEMINI_API_KEY", ""),

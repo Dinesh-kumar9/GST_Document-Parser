@@ -2,7 +2,7 @@
  "source": "Prepared from the known values. Not answers from a real AI model.",
  "model_a": "prepared-answer-a",
  "model_b": "prepared-answer-b",
- "prompt_version": "v1",
+ "prompt_version": "v2",
  "answers": {
   "42dfb8ec0e414553d7ecd80b3d883a561eb886df141ea7cc12d6c4e555d5278d": {
    "file": "01-correct-same-state.pdf",

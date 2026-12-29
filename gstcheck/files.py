@@ -37,6 +37,16 @@ def to_pages(content: bytes) -> list[PageImage]:
     return [_page(number, image) for number, image in enumerate(images, start=1)]
 
 
+def top_closeup(page: PageImage) -> bytes:
+    """An enlarged JPEG of the top 30% of a page, where GSTINs are usually printed."""
+    image = Image.open(io.BytesIO(page.jpeg))
+    top = image.crop((0, 0, image.width, max(1, image.height * 3 // 10)))
+    top = top.resize((top.width * 3 // 2, top.height * 3 // 2), Image.Resampling.LANCZOS)
+    buffer = io.BytesIO()
+    top.save(buffer, "JPEG", quality=92)
+    return buffer.getvalue()
+
+
 def _pdf_images(content: bytes) -> list[Image.Image]:
     try:
         document = pdfium.PdfDocument(content)
