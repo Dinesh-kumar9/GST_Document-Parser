@@ -1,1 +1,17 @@
-rate,valid_from,valid_to,source
+rate,valid_from,valid_to,hsn_prefixes,source
+0,2017-07-01,2025-09-21,,Main and special rates before 22 Sep 2025 (secondary sources); confirm with notification 1/2017
+0.25,2017-07-01,2025-09-21,,Main and special rates before 22 Sep 2025 (secondary sources); confirm with notification 1/2017
+3,2017-07-01,2025-09-21,,Main and special rates before 22 Sep 2025 (secondary sources); confirm with notification 1/2017
+5,2017-07-01,2025-09-21,,Main and special rates before 22 Sep 2025 (secondary sources); confirm with notification 1/2017
+12,2017-07-01,2025-09-21,,Main and special rates before 22 Sep 2025 (secondary sources); confirm with notification 1/2017
+18,2017-07-01,2025-09-21,,Main and special rates before 22 Sep 2025 (secondary sources); confirm with notification 1/2017
+28,2017-07-01,2025-09-21,,Main and special rates before 22 Sep 2025 (secondary sources); confirm with notification 1/2017
+0,2025-09-22,,,CBIC notification 9/2025-Central Tax (Rate): CGST schedule rate x 2 (secondary source: taxguru.in)
+0.25,2025-09-22,,,CBIC notification 9/2025-Central Tax (Rate): CGST schedule rate x 2 (secondary source: taxguru.in)
+1.5,2025-09-22,,,CBIC notification 9/2025-Central Tax (Rate): CGST schedule rate x 2 (secondary source: taxguru.in)
+3,2025-09-22,,,CBIC notification 9/2025-Central Tax (Rate): CGST schedule rate x 2 (secondary source: taxguru.in)
+5,2025-09-22,,,CBIC notification 9/2025-Central Tax (Rate): CGST schedule rate x 2 (secondary source: taxguru.in)
+18,2025-09-22,,,CBIC notification 9/2025-Central Tax (Rate): CGST schedule rate x 2 (secondary source: taxguru.in)
+40,2025-09-22,,,CBIC notification 9/2025-Central Tax (Rate): CGST schedule rate x 2 (secondary source: taxguru.in)
+12,2025-09-22,,6815|6901|6904|6905,Bricks and tiles: notification 14/2025-Central Tax (Rate); confirm the exact HSN list
+28,2025-09-22,2026-01-31,24|210690,Tobacco and pan masala until 31 Jan 2026: notification 19/2025-Central Tax (Rate); confirm

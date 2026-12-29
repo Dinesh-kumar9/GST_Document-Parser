@@ -10,11 +10,11 @@
 2. **Read twice.** Two different AI models read the invoice separately. Each returns the fields in PRD section 7, or "not found".
 3. **Check.** Code compares the two reads and runs the 13 GST checks.
 4. **Decide.** If the reads agree and no check finds a problem, the invoice is **Passed**. Anything else, including a failed AI read, is **Needs review**.
-5. **Second look.** For Needs review only, an AI agent investigates in at most three steps and suggests a value.
+5. **Second look.** For Needs review only, a person can ask an AI agent to investigate. It takes at most three steps and suggests a value. It runs only on request, to save the free quota.
 6. **Review.** A person sees the invoice, the problems and the suggestion, then approves, corrects or rejects. Corrected values are checked again.
 7. **Export.** Results go into an Excel file.
 
-**AI reads, code checks, a person decides.** The status is saved before the agent starts, and the agent has no tool that can change it.
+**AI reads, code checks, a person decides.** The status is saved before the agent can start, and the agent has no tool that can change it.
 
 ## 2. Files
 
@@ -27,14 +27,17 @@ gst-document-checker/
 │   ├── models.py          What an invoice and a check result look like
 │   ├── checks.py          The 13 checks, and Passed or Needs review
 │   ├── files.py           Turns PDFs and photos into page images
-│   ├── readers/           base.py (shared prompt), gemini.py, groq.py
+│   ├── readers/           base.py (shared prompt), gemini.py, groq.py, demo.py
 │   ├── pipeline.py        Joins the steps: read, compare, check, save
 │   ├── agent.py           The second look
+│   ├── modes.py           Chooses real AI or demo mode
+│   ├── costs.py           What a call would cost on a paid plan
 │   ├── store.py           Database
 │   └── export.py          Excel file
-├── reference/             State codes and dated GST rates (CSV files)
-├── samples/               Made-up invoices, their answers, and the script that makes them
-├── tests/                 Tests for structure, checks, pipeline and safety
+├── reference/             State codes, dated GST rates and AI prices (CSV files)
+├── samples/               Made-up invoices, known answers, saved demo answers, and the script that makes them
+├── tests/                 Tests; they need no API keys
+├── results/               Scores from evaluate.py (made when you run it)
 ├── requirements.txt       Python packages, with exact versions
 └── .env                   API keys (copy .env.example); never shared or put in Git
 ```
@@ -47,7 +50,7 @@ The app and `evaluate.py` both use `pipeline.py`, so the scores describe the rea
 |---|---|
 | **Two reads** | Gemini and Qwen (on Groq), both on free plans. Different models are less likely to make the same mistake. If they differ on any field a check uses, a person decides |
 | **Output control** | Models must answer in a fixed JSON format, and Pydantic rejects anything else. Models return text as printed; code turns it into dates and amounts |
-| **Agent** | Three read-only tools: zoom into an area, look up the supplier's past invoices, and rerun the checks with a trial value. Every step is logged |
+| **Agent** | Three read-only tools: zoom into an area, look up the supplier's past invoices, and rerun the checks with a trial value. At most three steps, then an answer. Every step is logged |
 | **Logging** | Each AI call saves its model, prompt version, time, tokens, errors and what it would cost on a paid plan |
 | **Saved answers** | The same file, model and prompt is never sent twice. This saves the free quota and lets a stopped test continue |
 | **Daily limits** | If a free limit runs out, the app keeps what is done and asks you to continue later |
@@ -56,7 +59,7 @@ The app and `evaluate.py` both use `pipeline.py`, so the scores describe the rea
 
 ## 4. Proving it works
 
-**Test invoices:** 50 for development and 200 for the final test (120 correct, 80 with planted errors), all made by a script. Some are printed and photographed or scanned. Never tune the prompts on the 200.
+**Test invoices:** 50 for development and 200 for the final test (120 correct, 80 with planted errors), all made by a script. Some are made to look like scans and photos. For a stronger test, print and photograph a few by hand. Never tune the prompts on the 200.
 
 | `evaluate.py` reports | Target |
 |---|---|

@@ -2,6 +2,7 @@
 
 import os
 from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -9,10 +10,13 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 REFERENCE_DIR = ROOT / "reference"
 SAMPLES_DIR = ROOT / "samples"
+SAVED_ANSWERS_PATH = SAMPLES_DIR / "saved_answers.json"
 DATABASE_PATH = ROOT / "data" / "gstcheck.db"
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_FILES_PER_BATCH = 20
+MAX_PAGES = 3  # Groq accepts at most 3 images per request
+AI_TIMEOUT_SECONDS = 60
 MAX_AGENT_STEPS = 3
 
 
@@ -35,3 +39,7 @@ def load_settings() -> Settings:
         gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
         groq_api_key=os.getenv("GROQ_API_KEY", ""),
     )
+
+
+def today_in_india() -> date:
+    return datetime.now(timezone(timedelta(hours=5, minutes=30))).date()

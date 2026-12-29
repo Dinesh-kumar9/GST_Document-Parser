@@ -1,0 +1,5 @@
+* text=auto eol=lf
+# Never change these: saved AI answers are matched to the exact file.
+*.pdf binary
+*.jpg binary
+*.png binary

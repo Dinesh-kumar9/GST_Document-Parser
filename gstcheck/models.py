@@ -4,12 +4,13 @@ Values the AI reads stay as text, exactly as printed. None means "not found".
 Code, not AI, turns them into dates and amounts (see checks.py).
 """
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class Status(StrEnum):
@@ -30,8 +31,19 @@ class Outcome(StrEnum):
 # --- What the AI returns -----------------------------------------------------
 
 
-class InvoiceLine(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class _AsPrinted(BaseModel):
+    # AI models sometimes send a number where text was asked for.
+    model_config = ConfigDict(extra="forbid", coerce_numbers_to_str=True)
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def blank_is_not_found(cls, value: object) -> object:
+        if isinstance(value, str) and value.strip().lower() in ("", "not found", "null", "none", "n/a", "-"):
+            return None
+        return value
+
+
+class InvoiceLine(_AsPrinted):
 
     description: str | None = None
     hsn_code: str | None = None
@@ -44,9 +56,7 @@ class InvoiceLine(BaseModel):
     tax_amount: str | None = None
 
 
-class Invoice(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+class Invoice(_AsPrinted):
     supplier_name: str | None = None
     supplier_gstin: str | None = None
     supplier_state: str | None = None
@@ -67,10 +77,11 @@ class Invoice(BaseModel):
     round_off: str | None = None
     invoice_total: str | None = None
 
-    # Any of these sends the invoice to a person. None means unclear.
-    reverse_charge: bool | None = None
-    handwritten: bool | None = None
-    export_or_sez: bool | None = None
+    # These can send the invoice to a person (see decide in checks.py).
+    reverse_charge: bool | None = None   # None means the invoice does not say
+    handwritten: bool | None = None      # None means unclear
+    export_or_sez: bool | None = None    # None means unclear
+    single_invoice: bool | None = None   # the file holds exactly one tax invoice
 
     lines: list[InvoiceLine] = []
 
@@ -82,11 +93,57 @@ REQUIRED_FIELDS = (
 )
 REQUIRED_LINE_FIELDS = ("description", "hsn_code", "taxable_value", "gst_rate")
 
+YES_NO_FIELDS = ("reverse_charge", "handwritten", "export_or_sez", "single_invoice")
+
 # Fields used to measure accuracy. Total tax is added up from CGST, SGST and IGST.
 KEY_FIELDS = (
     "supplier_gstin", "buyer_gstin", "invoice_number", "invoice_date",
     "total_taxable_value", "total_tax", "invoice_total",
 )
+
+
+# --- Reaching one field by name, such as "lines[0].gst_rate" -------------------
+
+_LINE_FIELD = re.compile(r"^lines\[(\d+)\]\.(\w+)$")
+
+
+def get_field(invoice: Invoice, name: str) -> str | bool | None:
+    """Return a field's value. Raises KeyError if there is no such field."""
+    match = _LINE_FIELD.match(name)
+    if match:
+        index, field = int(match[1]), match[2]
+        if index < len(invoice.lines) and field in InvoiceLine.model_fields:
+            return getattr(invoice.lines[index], field)
+    elif name != "lines" and name in Invoice.model_fields:
+        return getattr(invoice, name)
+    raise KeyError(name)
+
+
+def with_field(invoice: Invoice, name: str, value: str | None) -> Invoice:
+    """Return a copy with one text field changed. The original is untouched."""
+    get_field(invoice, name)  # raises KeyError if there is no such field
+    if name in YES_NO_FIELDS:
+        raise KeyError(name)
+    copy = invoice.model_copy(deep=True)
+    match = _LINE_FIELD.match(name)
+    if match:
+        setattr(copy.lines[int(match[1])], match[2], value)
+    else:
+        setattr(copy, name, value)
+    return copy
+
+
+def field_label(name: str) -> str:
+    """'lines[0].hsn_code' becomes 'Line 1: HSN code'."""
+    match = _LINE_FIELD.match(name)
+    prefix, field = (f"Line {int(match[1]) + 1}: ", match[2]) if match else ("", name)
+    words = [
+        {"gstin": "GSTIN", "hsn": "HSN", "gst": "GST", "cgst": "CGST", "sgst": "SGST", "igst": "IGST",
+         "sez": "SEZ"}.get(word, word)
+        for word in field.split("_")
+    ]
+    text = " ".join(words)
+    return prefix + text[0].upper() + text[1:]
 
 
 # --- What the checks use and return ------------------------------------------
@@ -97,6 +154,7 @@ class RateRow:
     rate: Decimal
     valid_from: date
     valid_to: date | None  # None means still in force
+    hsn_prefixes: tuple[str, ...] = ()  # empty means any goods or services
 
 
 @dataclass(frozen=True)
