@@ -46,6 +46,8 @@ def context() -> CheckContext:
 class FakeReader:
     """Stands in for an AI, so tests use no quota."""
 
+    prompt_version = PROMPT_VERSION
+
     def __init__(self, model: str, invoice: Invoice | None = None, error: Exception | None = None) -> None:
         self.model, self.invoice, self.error, self.calls = model, invoice, error, 0
 

@@ -7,7 +7,7 @@ from google import genai
 from gstcheck.config import AI_TIMEOUT_SECONDS
 from gstcheck.files import PageImage
 from gstcheck.models import ReadResult
-from gstcheck.readers.base import PROMPT, SetupError, answer_schema, timed_read
+from gstcheck.readers.base import PROMPT, PROMPT_VERSION, SetupError, answer_schema, timed_read
 
 
 def image_part(jpeg: bytes) -> dict:
@@ -25,6 +25,8 @@ def token_counts(usage: object) -> tuple[int, int]:
 
 
 class GeminiReader:
+    prompt_version = PROMPT_VERSION
+
     def __init__(self, api_key: str, model: str) -> None:
         if not api_key:
             raise SetupError("GEMINI_API_KEY is missing from your .env file.")
@@ -32,7 +34,7 @@ class GeminiReader:
         self._client = genai.Client(api_key=api_key)
 
     def read(self, pages: list[PageImage]) -> ReadResult:
-        return timed_read(self.model, lambda: self._ask(pages))
+        return timed_read(self.model, self.prompt_version, lambda: self._ask(pages))
 
     def _ask(self, pages: list[PageImage]) -> tuple[str, int, int]:
         answer = self._client.interactions.create(

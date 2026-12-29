@@ -1,0 +1,12 @@
+# Send only what the demo needs. Keys and local data must never be in the image.
+*
+!requirements.txt
+!gstcheck/
+!backend/
+!reference/
+!samples/
+!frontend/
+frontend/node_modules/
+frontend/dist/
+**/__pycache__/
+**/.env*

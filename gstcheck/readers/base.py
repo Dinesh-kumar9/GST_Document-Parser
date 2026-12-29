@@ -9,11 +9,12 @@ from typing import Protocol
 from pydantic import ValidationError
 
 from gstcheck.files import PageImage
-from gstcheck.models import Invoice, ReadResult
+from gstcheck.models import Invoice, InvoiceLine, ReadResult
 
 log = logging.getLogger(__name__)
 
-# Change this whenever the prompt or the pictures sent change, so old saved answers are not reused.
+# Change this whenever the prompt changes, so old saved answers are not reused.
+# A reader that sends something extra has its own version (see groq.py).
 PROMPT_VERSION = "v2"
 
 PROMPT = """You copy details from pictures of Indian GST invoices into JSON.
@@ -52,6 +53,7 @@ class SetupError(Exception):
 
 class Reader(Protocol):
     model: str
+    prompt_version: str
 
     def read(self, pages: list[PageImage]) -> ReadResult:
         """Read one invoice.
@@ -86,8 +88,10 @@ def answer_schema() -> dict:
     return tidy(schema)
 
 
-def schema_text() -> str:
-    return json.dumps(answer_schema(), separators=(",", ":"))
+def answer_example() -> str:
+    """An empty answer, for a model that cannot take a schema. Much shorter than the schema."""
+    line = dict.fromkeys(InvoiceLine.model_fields)
+    return json.dumps(dict.fromkeys(Invoice.model_fields) | {"lines": [line]}, separators=(",", ":"))
 
 
 def check_error(error: Exception) -> None:
@@ -101,7 +105,7 @@ def check_error(error: Exception) -> None:
         raise SetupError("The AI model was not found. Check its name in your .env file.") from error
 
 
-def timed_read(model: str, ask: Callable[[], tuple[str, int, int]]) -> ReadResult:
+def timed_read(model: str, prompt_version: str, ask: Callable[[], tuple[str, int, int]]) -> ReadResult:
     """Call the AI and check its answer. ask returns (text, input tokens, output tokens)."""
     start = time.perf_counter()
     invoice, error, tokens = None, None, (0, 0)
@@ -116,7 +120,7 @@ def timed_read(model: str, ask: Callable[[], tuple[str, int, int]]) -> ReadResul
         error = f"The AI call failed ({type(problem).__name__})."
     return ReadResult(
         model=model,
-        prompt_version=PROMPT_VERSION,
+        prompt_version=prompt_version,
         seconds=round(time.perf_counter() - start, 2),
         invoice=invoice,
         input_tokens=tokens[0],

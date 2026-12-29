@@ -1,6 +1,5 @@
 # Secrets
 .env
-.streamlit/secrets.toml
 
 # Local data: uploaded invoices and results
 data/

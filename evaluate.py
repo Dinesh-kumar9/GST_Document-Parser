@@ -3,8 +3,9 @@
     python samples/make_samples.py --set dev    make the invoices first
     python evaluate.py                          the 50 development invoices
     python evaluate.py --set test               the 200 test invoices; never tune on these
-    python evaluate.py --models gemini:gemini-3.5-flash-lite groq:qwen/qwen3.8-27b gemini:gemini-3.6-flash
+    python evaluate.py --models gemini:gemini-3.5-flash-lite gemini:gemini-3.1-flash-lite groq:qwen/qwen3.8-27b
     python evaluate.py --agent                  also score the second look
+    python evaluate.py --wait                   keep going when a free limit runs out
 
 The first two models work as read A and read B, as in the app. Any others are only
 compared. Answers are saved, so if a free limit runs out, run the same command later.
@@ -37,10 +38,9 @@ from gstcheck.checks import (
 from gstcheck.config import ROOT, SAMPLES_DIR, SAVED_ANSWERS_PATH, load_settings
 from gstcheck.costs import cost_in_rupees
 from gstcheck.models import KEY_FIELDS, CheckContext, Invoice, Outcome, ReadResult, Status, get_field, with_field
+from gstcheck.modes import make_reader
 from gstcheck.pipeline import PipelineResult, ask_agent, file_hash, judge, read_all
 from gstcheck.readers.base import QuotaError, Reader, SetupError
-from gstcheck.readers.gemini import GeminiReader
-from gstcheck.readers.groq import GroqReader
 
 KINDS = ("pdf", "scan", "photo")
 
@@ -122,17 +122,25 @@ def load_cases(folder: Path, files: Path) -> tuple[list[Case], CheckContext]:
 
 def collect(
     connection: sqlite3.Connection, cases: list[Case], readers: list[Reader],
-    say: Callable[[str], None] = print, wait: Callable[[float], None] = time.sleep,
+    say: Callable[[str], None] = print, wait: Callable[[float], None] = time.sleep, patient: bool = False,
 ) -> dict[str, dict[str, ReadResult]]:
-    """Read every case with every model. A model that hits its limit stops; the others go on."""
+    """Read every case with every model. A model that hits its limit stops; the others go on.
+
+    If patient, it waits for the limit instead. Free limits refill slowly, so this can take days.
+    """
 
     def read(reader: Reader, case: Case) -> ReadResult:
-        try:
-            return read_all(connection, case.content, [reader])[0]
-        except QuotaError:  # it may be only the limit for each minute
-            say(f"{reader.model}: limit reached. Trying once more in a minute.")
-            wait(65)
-            return read_all(connection, case.content, [reader])[0]
+        tries = 0
+        while True:
+            try:
+                return read_all(connection, case.content, [reader])[0]
+            except QuotaError:
+                tries += 1
+                if tries > 1 and not patient:
+                    raise
+                if tries == 1:  # it may be only the limit for each minute
+                    say(f"{reader.model}: limit reached at {case.file}. Trying again in a minute.")
+                wait(65 if tries == 1 else 900)
 
     reads: dict[str, dict[str, ReadResult]] = {reader.model: {} for reader in readers}
     for reader in readers:
@@ -291,16 +299,6 @@ def same_text(a: str | None, b: str | bool | None) -> bool:
     return a.strip().casefold() == b.strip().casefold()
 
 
-def make_reader(name: str) -> Reader:
-    provider, _, model = name.partition(":")
-    settings = load_settings()
-    if provider == "gemini" and model:
-        return GeminiReader(settings.gemini_api_key, model)
-    if provider == "groq" and model:
-        return GroqReader(settings.groq_api_key, model)
-    raise SystemExit(f"Write a model as gemini:NAME or groq:NAME, not {name!r}.")
-
-
 def save_demo(cases: list[Case], reads: dict[str, dict[str, ReadResult]], pair: tuple[str, str]) -> None:
     """Replace the prepared demo answers with real AI answers."""
     answers = {}
@@ -324,8 +322,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Score the AI on invoices with known answers.")
     parser.add_argument("--set", dest="set_name", choices=["samples", "dev", "test"], default="dev")
     parser.add_argument("--models", nargs="+",
-                        default=[f"gemini:{settings.gemini_model}", f"groq:{settings.groq_model}"])
+                        default=[f"gemini:{settings.gemini_model}", settings.second_reader])
     parser.add_argument("--limit", type=int, help="use only the first N invoices")
+    parser.add_argument("--wait", action="store_true", help="wait for free limits to refill; this can take days")
     parser.add_argument("--agent", action="store_true", help="also score the second look")
     parser.add_argument("--save-demo", action="store_true", help="with --set samples: use the answers in the demo")
     options = parser.parse_args()
@@ -338,12 +337,12 @@ def main() -> None:
     cases, context = load_cases(folder, folder / "invoices" if options.set_name == "samples" else folder)
     cases = cases[: options.limit]
     try:
-        readers = [make_reader(name) for name in options.models]
+        readers = [make_reader(settings, name) for name in options.models]
     except SetupError as error:
-        raise SystemExit(f"{error} Copy .env.example to .env and add your keys.") from error
+        raise SystemExit(f"{error} Settings and keys go in .env (see .env.example).") from error
 
     connection = store.connect(ROOT / "data" / "eval" / "answers.db")
-    reads = collect(connection, cases, readers)
+    reads = collect(connection, cases, readers, patient=options.wait)
     pair = (readers[0].model, readers[1].model)
     results = judge_all(cases, context, reads, pair)
 

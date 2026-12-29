@@ -6,22 +6,34 @@ import sqlite3
 from gstcheck import store
 from gstcheck.config import SAMPLES_DIR, SAVED_ANSWERS_PATH, Settings
 from gstcheck.models import Invoice, ReadResult
-from gstcheck.readers.base import PROMPT_VERSION, Reader
+from gstcheck.readers.base import PROMPT_VERSION, Reader, SetupError
 from gstcheck.readers.demo import DemoReader
 from gstcheck.readers.gemini import GeminiReader
 from gstcheck.readers.groq import GroqReader
 
 
 def is_demo(settings: Settings) -> bool:
-    """Demo mode is on if it was chosen, or if either API key is missing."""
-    return settings.demo_mode or not (settings.gemini_api_key and settings.groq_api_key)
+    """Demo mode is on if it was chosen, or if a needed API key is missing."""
+    needs_groq = settings.second_reader.startswith("groq:")
+    return settings.demo_mode or not settings.gemini_api_key or (needs_groq and not settings.groq_api_key)
+
+
+def make_reader(settings: Settings, name: str) -> Reader:
+    """Build a reader from its provider and model, such as gemini:gemini-3.1-flash-lite."""
+    provider, _, model = name.partition(":")
+    if provider == "gemini" and model:
+        return GeminiReader(settings.gemini_api_key, model)
+    if provider == "groq" and model:
+        return GroqReader(settings.groq_api_key, model)
+    raise SetupError(f"Write a model as gemini:NAME or groq:NAME, not {name!r}.")
 
 
 def real_readers(settings: Settings) -> tuple[Reader, Reader]:
-    return (
-        GeminiReader(settings.gemini_api_key, settings.gemini_model),
-        GroqReader(settings.groq_api_key, settings.groq_model),
-    )
+    first = make_reader(settings, f"gemini:{settings.gemini_model}")
+    second = make_reader(settings, settings.second_reader)
+    if first.model == second.model:
+        raise SetupError("GEMINI_MODEL and SECOND_READER must be different models, or comparing them shows nothing.")
+    return first, second
 
 
 def demo_readers(connection: sqlite3.Connection) -> tuple[Reader, Reader]:

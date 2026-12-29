@@ -7,7 +7,7 @@ from groq import Groq
 from gstcheck.config import AI_TIMEOUT_SECONDS, MAX_PAGES
 from gstcheck.files import PageImage, top_closeup
 from gstcheck.models import ReadResult
-from gstcheck.readers.base import PROMPT, SetupError, schema_text, timed_read
+from gstcheck.readers.base import PROMPT, PROMPT_VERSION, SetupError, answer_example, timed_read
 
 CLOSEUP_NOTE = """
 The last picture is an enlarged copy of the top of page 1. Use it to read small print there,
@@ -15,7 +15,18 @@ such as each GSTIN. It is not another page or another invoice.
 """
 
 
+# JSON mode is the documented choice for pictures, so the shape of the answer goes in the prompt.
+SHAPE_NOTE = """
+Answer with one JSON object, written on one line, with exactly these keys:
+{example}
+Every value is text in quotes, or null. Only reverse_charge, handwritten, export_or_sez and
+single_invoice are true, false or null. lines has one object for each item.
+"""
+
+
 class GroqReader:
+    prompt_version = f"{PROMPT_VERSION}-short"  # change this when the notes or pictures here change
+
     def __init__(self, api_key: str, model: str) -> None:
         if not api_key:
             raise SetupError("GROQ_API_KEY is missing from your .env file.")
@@ -23,7 +34,7 @@ class GroqReader:
         self._client = Groq(api_key=api_key, timeout=AI_TIMEOUT_SECONDS)
 
     def read(self, pages: list[PageImage]) -> ReadResult:
-        return timed_read(self.model, lambda: self._ask(pages))
+        return timed_read(self.model, self.prompt_version, lambda: self._ask(pages))
 
     def _ask(self, pages: list[PageImage]) -> tuple[str, int, int]:
         pictures = [page.jpeg for page in pages]
@@ -36,9 +47,7 @@ class GroqReader:
              "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode("ascii")}}
             for jpeg in pictures
         ]
-        # JSON mode is the documented choice for pictures, so the schema goes in the prompt.
-        prompt = PROMPT + (CLOSEUP_NOTE if has_closeup else "")
-        instructions = f"{prompt}\nAnswer with one JSON object that follows this JSON schema:\n{schema_text()}"
+        instructions = PROMPT + (CLOSEUP_NOTE if has_closeup else "") + SHAPE_NOTE.format(example=answer_example())
         answer = self._client.chat.completions.create(
             model=self.model,
             messages=[

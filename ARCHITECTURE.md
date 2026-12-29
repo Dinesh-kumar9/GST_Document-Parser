@@ -25,7 +25,6 @@ gst-document-checker/
 ├── backend/
 │   ├── main.py            The web API (FastAPI); also serves the built screens
 │   └── workspace.py       Picks the database: one with keys, a private one for each demo visitor
-├── app.py                 The older Streamlit screens
 ├── evaluate.py            Scores the AI on invoices with known answers
 ├── gstcheck/
 │   ├── config.py          Settings, limits and API keys from .env
@@ -43,6 +42,7 @@ gst-document-checker/
 ├── samples/               Made-up invoices, known answers, saved demo answers, and the script that makes them
 ├── tests/                 Tests; they need no API keys
 ├── results/               Scores from evaluate.py (made when you run it)
+├── Dockerfile             Builds the online demo, without API keys
 ├── requirements.txt       Python packages, with exact versions
 └── .env                   API keys (copy .env.example); never shared or put in Git
 ```
@@ -55,7 +55,7 @@ The backend and `evaluate.py` both use `pipeline.py`, so the scores describe the
 
 | Part | Design |
 |---|---|
-| **Two reads** | Gemini and Qwen (on Groq), both on free plans. Different models are less likely to make the same mistake. If they differ on any field a check uses, a person decides. Qwen also gets an enlarged picture of the top of page 1, because it misread GSTINs without it |
+| **Two reads** | Two Gemini models, 3.5 Flash-Lite and 3.1 Flash-Lite, on the free plan. If they differ on any field a check uses, a person decides. Models from one company may share mistakes, which this cannot catch. Qwen on Groq was the first choice for that reason, but it misread more GSTINs and its free limit allows one or two invoices an hour. `SECOND_READER` in `.env` switches back to it |
 | **Output control** | Models must answer in a fixed JSON format, and Pydantic rejects anything else. Models return text as printed; code turns it into dates and amounts |
 | **Agent** | Three read-only tools: zoom into an area, look up the supplier's past invoices, and rerun the checks with a trial value. At most three steps, then an answer. Every step is logged |
 | **Logging** | Each AI call saves its model, prompt version, time, tokens, errors and what it would cost on a paid plan |
@@ -110,7 +110,7 @@ The same app on a free web host, with two limits: visitors use the **sample invo
 | **6. Agent** | The second look and its test | The results show whether it helps |
 | **7. Live demo** | Web host, README with results and limits | Anyone can open the link and try it |
 
-Before Phase 2 you need free keys from Google AI Studio and Groq. Check the daily limits in both accounts, because they decide how long Phase 5 takes.
+Before Phase 2 you need a free key from Google AI Studio. Check its daily limits, because they decide how long Phase 5 takes.
 
 ## 8. Left out
 

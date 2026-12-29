@@ -1,4 +1,5 @@
 model,input_usd_per_million,output_usd_per_million,source
 gemini-3.8-flash,1.50,7.50,https://aistudio.google.com/docs/pricing (price from 1 Jan 2027)
 gemini-3.5-flash-lite,0.30,2.50,https://aistudio.google.com/docs/pricing (confirm)
+gemini-3.1-flash-lite,0.25,1.50,https://ai.google.dev/gemini-api/docs/pricing (confirm)
 qwen/qwen3.8-27b,0.80,4.00,https://console.groq.com/docs/models (preview model)

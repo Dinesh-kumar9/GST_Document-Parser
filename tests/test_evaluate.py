@@ -55,5 +55,18 @@ def test_a_model_at_its_limit_does_not_stop_the_others(cases, connection, invoic
     assert "no data" in text
 
 
+def test_a_patient_run_waits_for_the_limit(cases, connection, invoice):
+    cases, _ = cases
+    reader, waits = FakeReader("a", invoice, evaluate.QuotaError("limit")), []
+
+    def wait(seconds):
+        waits.append(seconds)
+        if len(waits) == 3:
+            reader.error = None  # the limit has refilled
+
+    reads = evaluate.collect(connection, cases[:2], [reader], say=lambda text: None, wait=wait, patient=True)
+    assert waits == [65, 900, 900] and len(reads["a"]) == 2
+
+
 def test_range_matches_the_prd_example():
     assert evaluate.rate(76, 80) == "76 of 80, 95% (88%-98%)"

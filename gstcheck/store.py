@@ -72,7 +72,7 @@ def connect(path: Path | str) -> sqlite3.Connection:
     """Open the database and create any missing tables."""
     if str(path) != ":memory:":
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-    # Streamlit may use a different thread each time it redraws the page.
+    # The backend may open and use a connection on different threads.
     connection = sqlite3.connect(path, check_same_thread=False)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")

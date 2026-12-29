@@ -1,6 +1,6 @@
 """Joins the steps: read twice, compare, check, decide, save.
 
-Both app.py and evaluate.py use this file, so the scores describe the real product.
+Both backend/ and evaluate.py use this file, so the scores describe the real product.
 """
 
 import hashlib
@@ -16,7 +16,7 @@ from gstcheck.checks import compare_reads, decide, load_rates, load_state_codes,
 from gstcheck.config import today_in_india
 from gstcheck.files import to_pages
 from gstcheck.models import CheckContext, CheckResult, Decision, Invoice, ReadResult, Status, Suggestion, with_field
-from gstcheck.readers.base import PROMPT_VERSION, Reader
+from gstcheck.readers.base import Reader
 
 
 @dataclass(frozen=True)
@@ -39,7 +39,7 @@ def file_hash(content: bytes) -> str:
 def read_all(connection: sqlite3.Connection, content: bytes, readers: list[Reader]) -> list[ReadResult]:
     """Read one file with every reader, using saved answers where there are any."""
     key = file_hash(content)
-    reads = [store.saved_read(connection, key, reader.model, PROMPT_VERSION) for reader in readers]
+    reads = [store.saved_read(connection, key, reader.model, reader.prompt_version) for reader in readers]
     missing = [index for index, read in enumerate(reads) if read is None]
     if missing:
         pages = to_pages(content)

@@ -11,7 +11,7 @@ from groq import Groq
 
 from gstcheck.agent import GeminiAgent, ToolCall, ToolResult
 from gstcheck.files import to_pages
-from gstcheck.models import Invoice
+from gstcheck.models import Invoice, InvoiceLine
 from gstcheck.readers.base import QuotaError, SetupError, answer_schema
 from gstcheck.readers.gemini import GeminiReader
 from gstcheck.readers.groq import GroqReader
@@ -137,6 +137,14 @@ def test_agent_conversation(server):
     assert [step["type"] for step in history] == ["user_input", "thought", "function_call", "function_result"]
     assert history[1]["signature"] == "c2ln"  # thoughts must go back unchanged
     assert [part["type"] for part in history[3]["result"]] == ["text", "image"]
+
+
+def test_groq_is_told_every_key(server, invoice):
+    server.answer = groq_text(invoice.model_dump_json())
+    result = connect(GroqReader("key", "m"), server).read(to_pages(picture()))
+    prompt = server.requests[0]["messages"][0]["content"]
+    assert all(f'"{name}"' in prompt for name in [*Invoice.model_fields, *InvoiceLine.model_fields])
+    assert result.prompt_version == GroqReader.prompt_version != GeminiReader.prompt_version
 
 
 def test_schema_needs_every_field_and_allows_null():

@@ -2,10 +2,12 @@
 
 from gstcheck.files import PageImage
 from gstcheck.models import ReadResult
-from gstcheck.readers.base import SetupError
+from gstcheck.readers.base import PROMPT_VERSION, SetupError
 
 
 class DemoReader:
+    prompt_version = PROMPT_VERSION
+
     def __init__(self, model: str) -> None:
         self.model = model
 

@@ -14,8 +14,8 @@ from backend.workspace import COOKIE  # noqa: E402
 from gstcheck.config import Settings  # noqa: E402
 from gstcheck.readers.base import QuotaError  # noqa: E402
 
-SETTINGS = Settings("gemini", "qwen", False, "key-a", "key-b")
-DEMO = Settings("gemini", "qwen", True, "", "")
+SETTINGS = Settings("model-a", "gemini:model-b", False, "key-a", "")
+DEMO = Settings("model-a", "gemini:model-b", True, "", "")
 ME = {"person": "Asha"}
 
 

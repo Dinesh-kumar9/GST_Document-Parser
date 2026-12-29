@@ -23,7 +23,7 @@ MAX_AGENT_STEPS = 3
 @dataclass(frozen=True)
 class Settings:
     gemini_model: str
-    groq_model: str
+    second_reader: str  # provider:model
     demo_mode: bool
     # repr=False keeps the keys out of logs and error messages.
     gemini_api_key: str = field(repr=False)
@@ -34,7 +34,7 @@ def load_settings() -> Settings:
     load_dotenv(ROOT / ".env")
     return Settings(
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-        groq_model=os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b"),
+        second_reader=os.getenv("SECOND_READER", "gemini:gemini-3.1-flash-lite").strip(),
         demo_mode=os.getenv("DEMO_MODE", "off").strip().lower() == "on",
         gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
         groq_api_key=os.getenv("GROQ_API_KEY", ""),
