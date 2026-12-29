@@ -26,9 +26,12 @@ def test_all_13_checks_are_listed():
     assert list(checks.ALL_CHECKS) == [f"C{number}" for number in range(1, 14)]
 
 
-def test_checks_use_no_ai_network_or_database():
-    project = {name for name in imported_modules("gstcheck/checks.py") if name.startswith("gstcheck")}
-    assert all(name.startswith(("gstcheck.config", "gstcheck.models")) for name in project)
+@pytest.mark.parametrize("path", ["gstcheck/checks.py", "gstcheck/gstr2b.py"])
+def test_checks_use_no_ai_network_or_database(path):
+    names = imported_modules(path)
+    project = {name for name in names if name.startswith("gstcheck")}
+    assert all(name.startswith(("gstcheck.config", "gstcheck.models", "gstcheck.checks")) for name in project)
+    assert not {"sqlite3", "urllib", "socket"} & names
 
 
 def test_agent_cannot_reach_the_database():

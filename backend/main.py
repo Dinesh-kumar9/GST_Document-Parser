@@ -10,6 +10,7 @@ import os
 import sqlite3
 import threading
 from collections.abc import Callable
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
@@ -22,10 +23,19 @@ from pydantic import BaseModel, StringConstraints
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend.workspace import Workspaces
-from gstcheck import modes, pipeline, store
+from gstcheck import gstr2b, modes, pipeline, store
 from gstcheck.agent import GeminiAgent
-from gstcheck.checks import CHECK_NAMES, clean_gstin, gstin_problem
-from gstcheck.config import MAX_FILE_BYTES, MAX_FILES_PER_BATCH, ROOT, SAMPLES_DIR, Settings, load_settings
+from gstcheck.checks import CHECK_NAMES, clean_gstin, gstin_problem, parse_date, rupees
+from gstcheck.config import (
+    MAX_FILE_BYTES,
+    MAX_FILES_PER_BATCH,
+    ROOT,
+    SAMPLE_STATEMENTS_DIR,
+    SAMPLES_DIR,
+    Settings,
+    load_settings,
+    today_in_india,
+)
 from gstcheck.costs import cost_in_rupees
 from gstcheck.export import to_excel
 from gstcheck.files import BadFileError, PageImage, to_pages
@@ -99,6 +109,53 @@ def detail_json(connection: sqlite3.Connection, row: sqlite3.Row) -> dict:
     }
 
 
+def credit_json(connection: sqlite3.Connection, client_id: int) -> dict:
+    report = pipeline.credit_report(connection, client_id)
+    bills = store.list_bills(connection, client_id)
+    today = today_in_india()
+
+    def deadline(line: gstr2b.Line) -> date | None:
+        day = parse_date(line.bill.invoice.invoice_date)
+        return gstr2b.claim_by(day) if day and line.at_risk else None
+
+    late = sum((line.at_risk for line in report.lines if (last := deadline(line)) and last < today), gstr2b.ZERO)
+    name = next(row["name"] for row in store.list_clients(connection) if row["id"] == client_id)
+    return {
+        "statements": [
+            {"gstin": item.gstin, "period": item.period, "count": len(item.entries)}
+            for item in store.list_statements(connection, client_id)
+        ],
+        "at_risk": rupees(report.total("at_risk")), "late": rupees(late) if late else None,
+        "matched": rupees(report.total("matched")),
+        "unknown": rupees(report.unknown),
+        "no_bill_tax": rupees(sum((entry.tax for entry in report.no_bill), gstr2b.ZERO)),
+        "stopped": rupees(sum((gstr2b.stopped(bill) for bill in bills), gstr2b.ZERO)),
+        "lines": [
+            {
+                "id": line.bill.id, "filename": line.bill.filename, "status": line.bill.status,
+                "supplier_name": line.bill.invoice.supplier_name, "invoice_number": line.bill.invoice.invoice_number,
+                "match": line.match, "message": line.message,
+                "tax": None if line.tax is None else rupees(line.tax),
+                "reported": None if line.reported is None else rupees(line.reported),
+                "at_risk": rupees(line.at_risk) if line.at_risk else None,
+                "claim_by": f"{last:%d %b %Y}" if (last := deadline(line)) else None,
+                "late": last is not None and last < today,
+            }
+            for line in report.lines
+        ],
+        "no_bill": [
+            {"supplier_name": entry.supplier_name, "supplier_gstin": entry.supplier_gstin, "number": entry.number,
+             "date": f"{entry.day:%d %b %Y}", "tax": rupees(entry.tax)}
+            for entry in report.no_bill
+        ],
+        "messages": [
+            {"supplier": item.supplier, "at_risk": rupees(item.at_risk) if item.at_risk else None, "text": item.text,
+             "unreviewed": item.unreviewed}
+            for item in gstr2b.messages(report, name)
+        ],
+    }
+
+
 @lru_cache(maxsize=8)
 def pages_of(content: bytes) -> list[PageImage]:
     return to_pages(content)
@@ -146,7 +203,8 @@ def create_app(
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    for kind, code in ((BadFileError, 422), (pipeline.AlreadyAdded, 409), (QuotaError, 429), (SetupError, 503)):
+    for kind, code in ((BadFileError, 422), (gstr2b.BadStatementError, 422), (pipeline.AlreadyAdded, 409),
+                       (QuotaError, 429), (SetupError, 503)):
         app.add_exception_handler(
             kind, lambda request, error, code=code: JSONResponse({"detail": str(error)}, code)
         )
@@ -230,8 +288,26 @@ def create_app(
 
     @app.get("/api/clients/{client_id}/export")
     def export(connection: Database, client_id: Client) -> Response:
-        return Response(to_excel(store.list_invoices(connection, client_id)), media_type=EXCEL, headers={
+        file = to_excel(store.list_invoices(connection, client_id), pipeline.credit_report(connection, client_id))
+        return Response(file, media_type=EXCEL, headers={
             "Content-Disposition": 'attachment; filename="gst-check-results.xlsx"'})
+
+    @app.get("/api/clients/{client_id}/credit")
+    def credit(connection: Database, client_id: Client) -> dict:
+        return credit_json(connection, client_id)
+
+    @app.post("/api/clients/{client_id}/statements", status_code=201)
+    def add_statement(connection: Database, client_id: Client, file: UploadFile) -> dict:
+        if workspaces.demo:
+            raise HTTPException(403, "Demo mode can use only the sample GSTR-2B files.")
+        pipeline.add_statement(connection, client_id, file.file.read())
+        return credit_json(connection, client_id)
+
+    @app.post("/api/clients/{client_id}/statements/samples", status_code=201)
+    def add_sample_statements(connection: Database, client_id: Client) -> dict:
+        for path in sorted(SAMPLE_STATEMENTS_DIR.iterdir()):
+            pipeline.add_statement(connection, client_id, path.read_bytes())
+        return credit_json(connection, client_id)
 
     @app.get("/api/invoices/{invoice_id}")
     def invoice(connection: Database, row: AnyInvoice) -> dict:

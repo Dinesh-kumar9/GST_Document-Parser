@@ -19,6 +19,16 @@ const detail = (row: Row) => ({
   suggestions: [{ field: 'supplier_gstin', label: 'Supplier GSTIN', value: 'RIGHT', reason: 'Clear in the close-up.' }],
 })
 
+const credit = {
+  statements: [{ gstin: 'G', period: '2026-11', count: 1 }], at_risk: '₹1,800', late: null, matched: '₹0', unknown: '₹0',
+  no_bill_tax: '₹0', stopped: '₹0', no_bill: [],
+  lines: [{
+    id: 1, filename: 'a.pdf', status: 'Needs review', supplier_name: 'Asha', invoice_number: '1', match: 'Not in GSTR-2B',
+    message: 'The supplier has not reported it.', tax: '₹1,800', reported: null, at_risk: '₹1,800', claim_by: '30 Nov 2027', late: false,
+  }],
+  messages: [{ supplier: 'Asha', at_risk: '₹1,800', text: 'Dear Asha, <b>please</b> report it.', unreviewed: 1 }],
+}
+
 function answer(path: string, body: any): [number, unknown] {
   const id = Number(path.split('/')[3])
   const row = rows.find((item) => item.id === id)
@@ -26,6 +36,9 @@ function answer(path: string, body: any): [number, unknown] {
   if (path === '/api/clients') return [200, [{ id: 1, name: 'Demo Traders', gstins: [] }]]
   if (path === '/api/samples') return [200, ['one.pdf', 'two.pdf']]
   if (path === '/api/clients/1/invoices' && !body) return [200, rows.map(summary)]
+  if (path === '/api/clients/1/credit') return [200, { ...credit, statements: [] }]
+  if (path === '/api/clients/1/statements/samples') return [201, credit]
+  if (path === '/api/clients/1/statements') return [422, { detail: 'This is not a GSTR-2B JSON file.' }]
   if (path.startsWith('/api/clients/1/')) {
     if (failUpload) return [failUpload.code, { detail: failUpload.detail }]
     rows.push({ id: rows.length + 1, filename: `added-${rows.length}`, status: 'Needs review', reasons: ['Tax looks wrong.'] })
@@ -38,6 +51,7 @@ function answer(path: string, body: any): [number, unknown] {
 }
 
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true } // the test browser has no dialogs
   rows = [{ id: 1, filename: 'a.pdf', status: 'Needs review', reasons: ['Bad GSTIN.'] }, { id: 2, filename: 'b.pdf', status: 'Needs review', reasons: ['<b>x</b>'] }]
   sent = []
   demo = true
@@ -53,7 +67,7 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-async function open(page: 'Upload' | 'Review' | 'Results') {
+async function open(page: 'Upload' | 'Review' | 'Results' | 'Tax credit') {
   const user = userEvent.setup()
   render(<App />)
   await user.click(await screen.findByRole('link', { name: new RegExp(`^${page}`) }))
@@ -148,6 +162,26 @@ test('results can be filtered by status', async () => {
   within(table).getByText('b.pdf')
   await user.type(screen.getByLabelText('Search invoices'), 'zzz')
   await screen.findByText('No invoices match.')
+})
+
+test('tax credit shows the amount at risk and a draft for the supplier', async () => {
+  const user = await open('Tax credit')
+  await screen.findByRole('heading', { name: 'Add GSTR-2B to see the credit at risk' })
+  await user.click(screen.getByRole('button', { name: 'Use the sample files' }))
+  await screen.findByText('Credit at risk')
+  expect(screen.getAllByText('₹1,800').length).toBe(3)
+  await user.click(screen.getByRole('button', { name: 'Open draft' }))
+  const message = screen.getByLabelText('Message') as HTMLTextAreaElement
+  expect(message.value).toBe('Dear Asha, <b>please</b> report it.')
+  screen.getByText(/One invoice here still needs review/)
+  expect(sent.length).toBe(1) // opening a draft sends nothing
+})
+
+test('a wrong GSTR-2B file is explained', async () => {
+  demo = false
+  const user = await open('Tax credit')
+  await user.upload(await screen.findByLabelText('GSTR-2B files'), new File(['x'], 'x.json', { type: 'application/json' }))
+  await screen.findByText('x.json: This is not a GSTR-2B JSON file.')
 })
 
 test('withField changes one line and ignores unknown names', () => {

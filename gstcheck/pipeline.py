@@ -15,6 +15,7 @@ from gstcheck.agent import AGENT_PROMPT_VERSION, AgentTools, GeminiAgent, second
 from gstcheck.checks import compare_reads, decide, load_rates, load_state_codes, run_checks
 from gstcheck.config import today_in_india
 from gstcheck.files import to_pages
+from gstcheck.gstr2b import BadStatementError, Report, Statement, match_all, read_statement
 from gstcheck.models import CheckContext, CheckResult, Decision, Invoice, ReadResult, Status, Suggestion, with_field
 from gstcheck.readers.base import Reader
 
@@ -121,6 +122,23 @@ def approve(connection: sqlite3.Connection, invoice_id: int, person: str, values
     else:
         store.save_decision(connection, invoice_id, person, status)
     return status
+
+
+def add_statement(connection: sqlite3.Connection, client_id: int, content: bytes) -> Statement:
+    """Save one GSTR-2B file, if it belongs to this client."""
+    statement = read_statement(content)
+    if statement.gstin not in store.client_gstins(connection, client_id):
+        raise BadStatementError(f"This GSTR-2B is for {statement.gstin}, which is not one of this client's GSTINs.")
+    store.save_statement(connection, client_id, statement)
+    return statement
+
+
+def credit_report(connection: sqlite3.Connection, client_id: int) -> Report:
+    """Match the invoices with GSTR-2B. This changes nothing, so it is worked out afresh each time."""
+    return match_all(
+        store.list_bills(connection, client_id), store.list_statements(connection, client_id),
+        store.client_gstins(connection, client_id),
+    )
 
 
 def reject(connection: sqlite3.Connection, invoice_id: int, person: str) -> None:

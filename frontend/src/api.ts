@@ -55,6 +55,36 @@ export interface Detail extends Summary {
   ai_calls: AiCall[]
 }
 
+export type Match = 'Matches' | 'Amounts differ' | 'Details differ' | 'Not in GSTR-2B' | 'Credit not available'
+  | 'Duplicate' | 'No GSTR-2B yet' | 'Check separately'
+export interface CreditLine {
+  id: number
+  filename: string
+  status: Status
+  supplier_name: string | null
+  invoice_number: string | null
+  match: Match
+  message: string
+  tax: string | null
+  reported: string | null
+  at_risk: string | null
+  claim_by: string | null
+  late: boolean
+}
+export interface CreditMessage { supplier: string; at_risk: string | null; text: string; unreviewed: number }
+export interface Credit { // amounts are ready to show, such as "₹1,080.50"
+  statements: { gstin: string; period: string; count: number }[]
+  at_risk: string
+  late: string | null
+  matched: string
+  unknown: string
+  no_bill_tax: string
+  stopped: string
+  lines: CreditLine[]
+  no_bill: { supplier_name: string; supplier_gstin: string; number: string; date: string; tax: string }[]
+  messages: CreditMessage[]
+}
+
 export class ApiError extends Error {
   constructor(readonly code: number, message: string) {
     super(message)
@@ -81,10 +111,10 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return answer as T
 }
 
-function uploadForm(file: File): FormData {
+function uploadForm(file: File, madeUp = false): FormData {
   const form = new FormData()
   form.append('file', file)
-  form.append('made_up', 'true')
+  if (madeUp) form.append('made_up', 'true')
   return form
 }
 
@@ -95,8 +125,11 @@ export const api = {
   samples: () => call<string[]>('/samples'),
   addSample: (client: number, name: string) =>
     call<Summary>(`/clients/${client}/samples/${encodeURIComponent(name)}`, {}),
-  upload: (client: number, file: File) => call<Summary>(`/clients/${client}/invoices`, uploadForm(file)),
+  upload: (client: number, file: File) => call<Summary>(`/clients/${client}/invoices`, uploadForm(file, true)),
   invoices: (client: number) => call<Summary[]>(`/clients/${client}/invoices`),
+  credit: (client: number) => call<Credit>(`/clients/${client}/credit`),
+  addStatement: (client: number, file: File) => call<Credit>(`/clients/${client}/statements`, uploadForm(file)),
+  addSampleStatements: (client: number) => call<Credit>(`/clients/${client}/statements/samples`, {}),
   invoice: (id: number) => call<Detail>(`/invoices/${id}`),
   check: (id: number, invoice: Invoice) => call<Check[]>(`/invoices/${id}/check`, invoice),
   approve: (id: number, person: string, invoice: Invoice) =>

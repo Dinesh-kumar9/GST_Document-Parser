@@ -1,0 +1,31 @@
+{
+ "data": {
+  "gstin": "29ZZZFD4821K1ZM",
+  "rtnprd": "062025",
+  "docdata": {
+   "b2b": [
+    {
+     "ctin": "29ZZZCK2045B1Z8",
+     "trdnm": "Kaveri Electricals",
+     "supprd": "062025",
+     "inv": [
+      {
+       "inum": "KE/25-26/0104",
+       "typ": "R",
+       "dt": "13-06-2025",
+       "val": 17346.0,
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "txval": 14700.0,
+       "igst": 0.0,
+       "cgst": 1323.0,
+       "sgst": 1323.0,
+       "cess": 0
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

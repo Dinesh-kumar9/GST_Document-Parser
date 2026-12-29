@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 REFERENCE_DIR = ROOT / "reference"
 SAMPLES_DIR = ROOT / "samples"
+SAMPLE_STATEMENTS_DIR = SAMPLES_DIR / "gstr2b"
 SAVED_ANSWERS_PATH = SAMPLES_DIR / "saved_answers.json"
 DATABASE_PATH = ROOT / "data" / "gstcheck.db"
 

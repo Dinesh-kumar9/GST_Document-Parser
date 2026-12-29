@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from gstcheck.checks import duplicate_key
+from gstcheck.gstr2b import Bill, Statement, entries_from_json, entries_json
 from gstcheck.models import CheckResult, Decision, Invoice, ReadResult, Status, Suggestion
 
 SCHEMA = """
@@ -64,6 +65,17 @@ CREATE TABLE IF NOT EXISTS audit (
     new_value   TEXT,
     model       TEXT,
     created_at  TEXT NOT NULL
+);
+
+-- GSTR-2B: what suppliers reported, for one GSTIN and one month
+CREATE TABLE IF NOT EXISTS statements (
+    id          INTEGER PRIMARY KEY,
+    client_id   INTEGER NOT NULL REFERENCES clients(id),
+    gstin       TEXT NOT NULL,
+    period      TEXT NOT NULL,         -- 2026-11
+    entries     TEXT NOT NULL,         -- JSON list
+    created_at  TEXT NOT NULL,
+    UNIQUE (client_id, gstin, period)
 );
 """
 
@@ -256,6 +268,32 @@ def saved_agent_answer(
 
 def ai_calls(connection: sqlite3.Connection, file_hash: str) -> list[sqlite3.Row]:
     return connection.execute("SELECT * FROM ai_calls WHERE file_hash = ? ORDER BY id", (file_hash,)).fetchall()
+
+
+# --- GSTR-2B -------------------------------------------------------------------
+
+
+def save_statement(connection: sqlite3.Connection, client_id: int, statement: Statement) -> None:
+    """A newer file for the same GSTIN and month takes the place of the old one."""
+    with connection:
+        connection.execute(
+            "INSERT INTO statements (client_id, gstin, period, entries, created_at) VALUES (?, ?, ?, ?, ?)"
+            " ON CONFLICT (client_id, gstin, period)"
+            " DO UPDATE SET entries = excluded.entries, created_at = excluded.created_at",
+            (client_id, statement.gstin, statement.period, entries_json(statement), _now()),
+        )
+
+
+def list_statements(connection: sqlite3.Connection, client_id: int) -> list[Statement]:
+    rows = connection.execute("SELECT * FROM statements WHERE client_id = ? ORDER BY period, gstin", (client_id,))
+    return [Statement(row["gstin"], row["period"], entries_from_json(row["entries"])) for row in rows]
+
+
+def list_bills(connection: sqlite3.Connection, client_id: int) -> list[Bill]:
+    return [
+        Bill(row["id"], row["filename"], Status(row["status"]), fields_of(row), tuple(checks_of(row)))
+        for row in list_invoices(connection, client_id)
+    ]
 
 
 # --- Decisions and the audit record ------------------------------------------

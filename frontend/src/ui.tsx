@@ -7,6 +7,7 @@ const ICONS = {
   upload: 'M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3',
   review: 'M9 4h6v3H9zM9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M9 14l2 2 4-4',
   results: 'M4 5h16v14H4zM4 10h16M10 10v9',
+  credit: 'M7 5h10M7 9h10M7 5h3a4 4 0 0 1 0 8H7l7 6',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   download: 'M12 4v12m0 0 5-5m-5 5-5-5M4 20h16',

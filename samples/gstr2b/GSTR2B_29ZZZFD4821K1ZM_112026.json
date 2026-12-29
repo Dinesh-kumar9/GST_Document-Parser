@@ -1,0 +1,31 @@
+{
+ "data": {
+  "gstin": "29ZZZFD4821K1ZM",
+  "rtnprd": "112026",
+  "docdata": {
+   "b2b": [
+    {
+     "ctin": "27ZZZCS3156C1ZW",
+     "trdnm": "Sunrise Packaging",
+     "supprd": "112026",
+     "inv": [
+      {
+       "inum": "SP/25-26/0108",
+       "typ": "R",
+       "dt": "14-11-2026",
+       "val": 8210.44,
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "txval": 6958.0,
+       "igst": 1252.44,
+       "cgst": 0.0,
+       "sgst": 0.0,
+       "cess": 0
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

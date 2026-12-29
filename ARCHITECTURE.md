@@ -12,7 +12,8 @@
 4. **Decide.** If the reads agree and no check finds a problem, the invoice is **Passed**. Anything else, including a failed AI read, is **Needs review**.
 5. **Second look.** For Needs review only, a person can ask an AI agent to investigate. It takes at most three steps and suggests a value. It runs only on request, to save the free quota.
 6. **Review.** A person sees the invoice, the problems and the suggestion, then approves, corrects or rejects. Corrected values are checked again.
-7. **Export.** Results go into an Excel file.
+7. **Tax credit.** Code compares every invoice that was not rejected with GSTR-2B, the monthly statement of what suppliers reported. It shows the credit at risk, the reason and a draft message for the supplier.
+8. **Export.** Results go into an Excel file.
 
 **AI reads, code checks, a person decides.** The status is saved before the agent can start, and the agent has no tool that can change it.
 
@@ -21,7 +22,7 @@
 ```text
 gst-document-checker/
 ├── frontend/              The screens (React and TypeScript)
-│   └── src/               App, UploadPage, ReviewPage, ResultsPage, api.ts
+│   └── src/               App, UploadPage, ReviewPage, ResultsPage, CreditPage, api.ts
 ├── backend/
 │   ├── main.py            The web API (FastAPI); also serves the built screens
 │   └── workspace.py       Picks the database: one with keys, a private one for each demo visitor
@@ -30,6 +31,7 @@ gst-document-checker/
 │   ├── config.py          Settings, limits and API keys from .env
 │   ├── models.py          What an invoice and a check result look like
 │   ├── checks.py          The 13 checks, and Passed or Needs review
+│   ├── gstr2b.py          Matches invoices with GSTR-2B: credit at risk, messages to suppliers
 │   ├── files.py           Turns PDFs and photos into page images
 │   ├── readers/           base.py (shared prompt), gemini.py, groq.py, demo.py
 │   ├── pipeline.py        Joins the steps: read, compare, check, save
@@ -39,7 +41,7 @@ gst-document-checker/
 │   ├── store.py           Database
 │   └── export.py          Excel file
 ├── reference/             State codes, dated GST rates and AI prices (CSV files)
-├── samples/               Made-up invoices, known answers, saved demo answers, and the script that makes them
+├── samples/               Made-up invoices, GSTR-2B files, known answers, saved demo answers, and the script that makes them
 ├── tests/                 Tests; they need no API keys
 ├── results/               Scores from evaluate.py (made when you run it)
 ├── Dockerfile             Builds the online demo, without API keys
@@ -63,6 +65,14 @@ The backend and `evaluate.py` both use `pipeline.py`, so the scores describe the
 | **Daily limits** | If a free limit runs out, the app keeps what is done and asks you to continue later |
 
 **Made-up invoices only.** Google may use free-tier content to improve its products, and its reviewers may read it ([terms](https://aistudio.google.com/docs/terms)).
+
+### Tax credit
+
+- **No AI.** Matching, amounts and supplier messages are ordinary code. The messages use a template, because every figure in them must be exact. A person copies and sends them.
+- **It never changes a status.** Passed and Needs review still come only from the two reads and the 13 checks.
+- **An exact match** needs the same supplier GSTIN, invoice number and financial year. If the amounts agree but the number or GSTIN differs, it is shown as a possible match for a person and still counted as at risk.
+- **Nothing is called at risk without evidence.** If the GSTR-2B for the invoice's month was not added, the app says so.
+- **At risk** is the tax on the bill that GSTR-2B does not support, worked out separately for IGST, CGST and SGST.
 
 ## 4. Proving it works
 
@@ -91,6 +101,7 @@ One SQLite file:
 |---|---|
 | `clients` | Name and GSTINs |
 | `invoices` | The file, final values, check results and status |
+| `statements` | GSTR-2B: what suppliers reported, for each GSTIN and month |
 | `ai_calls` | Every read and agent step: the answer, time, tokens and errors |
 | `audit` | Who changed what and when, with old and new values |
 
@@ -109,9 +120,10 @@ The same app on a free web host, with two limits: visitors use the **sample invo
 | **5. Evaluation** | `evaluate.py`, 250 test invoices, model comparison, safety tests | A results table for three models |
 | **6. Agent** | The second look and its test | The results show whether it helps |
 | **7. Live demo** | Web host, README with results and limits | Anyone can open the link and try it |
+| **8. Tax credit** | Matching with GSTR-2B, credit at risk, supplier messages | Each kind of mismatch in the samples is found and explained |
 
 Before Phase 2 you need a free key from Google AI Studio. Check its daily limits, because they decide how long Phase 5 takes.
 
 ## 8. Left out
 
-Login, several firms, real customer invoices, PostgreSQL and Docker. [ARCHITECTURE-later.md](ARCHITECTURE-later.md) covers these. RAG help on GST rules is a possible Phase 8.
+Login, several firms, real customer invoices, PostgreSQL and Docker. [ARCHITECTURE-later.md](ARCHITECTURE-later.md) covers these. RAG help on GST rules is a possible Phase 9.

@@ -25,8 +25,8 @@ from reportlab.pdfgen import canvas
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from gstcheck.checks import gstin_check_character, load_state_codes  # noqa: E402
-from gstcheck.config import SAMPLES_DIR, SAVED_ANSWERS_PATH  # noqa: E402
+from gstcheck.checks import gstin_check_character, load_state_codes, parse_date  # noqa: E402
+from gstcheck.config import SAMPLE_STATEMENTS_DIR, SAMPLES_DIR, SAVED_ANSWERS_PATH  # noqa: E402
 from gstcheck.models import Invoice, InvoiceLine  # noqa: E402
 from gstcheck.pipeline import file_hash  # noqa: E402
 from gstcheck.readers.base import PROMPT_VERSION  # noqa: E402
@@ -403,7 +403,57 @@ def make_samples() -> Path:
         "model_a": "prepared-answer-a", "model_b": "prepared-answer-b", "prompt_version": PROMPT_VERSION,
         "answers": saved,
     })
+    make_statements({name[:2]: invoice for name, invoice, _, _ in plan})
     return folder
+
+
+def make_statements(bills: dict[str, Invoice]) -> None:
+    """Make GSTR-2B files for the samples, each with a different kind of match.
+
+    The layout follows the JSON file from the GST portal. Every value is made up.
+    """
+    def item(number_: str, day: date, taxable: Decimal, igst="0", cgst="0", sgst="0", reverse=False) -> dict:
+        amounts = {"txval": taxable, "igst": number(igst), "cgst": number(cgst), "sgst": number(sgst)}
+        return {"inum": number_, "typ": "R", "dt": f"{day:%d-%m-%Y}",
+                "val": float(sum(amounts.values())), "rev": "Y" if reverse else "N", "itcavl": "Y", "rsn": "",
+                **{name: float(value) for name, value in amounts.items()}, "cess": 0}
+
+    def reported(bill: Invoice, **changes: str) -> dict:
+        values = {"igst": bill.igst, "cgst": bill.cgst, "sgst": bill.sgst} | changes
+        number_, taxable = values.pop("number", bill.invoice_number), values.pop("taxable", bill.total_taxable_value)
+        return item(number_, parse_date(bill.invoice_date), number(taxable), **values)
+
+    sunrise = SUPPLIERS[2]
+    real_gstin = make_gstin(sunrise[1], sunrise[2])
+    # 02 is left out: the supplier did not report it. 06 and 07 are not this client's to match.
+    rows = [
+        (bills["01"], reported(bills["01"])),
+        (bills["03"], reported(bills["03"], taxable="4,07,100.50", cgst="36,639.05", sgst="36,639.05")),
+        (bills["04"], reported(bills["04"], cgst="1,323.00", sgst="1,323.00")),
+        (bills["05"].model_copy(update={"supplier_gstin": real_gstin}), reported(bills["05"])),
+        (bills["08"], reported(bills["08"], igst="1,252.44")),
+        (bills["09"], reported(bills["09"], igst=None, cgst="1,843.38", sgst="1,843.38")),
+        (bills["10"], reported(bills["10"], number="SP/26-27/110")),
+        (bills["11"], reported(bills["11"])),
+        (bills["12"], reported(bills["12"]) | {"rev": "Y"}),
+    ]
+    name, state, pan = SUPPLIERS[-1]
+    unseen = Invoice(supplier_name=name, supplier_gstin=make_gstin(state, pan), buyer_gstin=CLIENT_GSTINS[1],
+                     invoice_date="12/11/2026")
+    rows.append((unseen, item("YC/26-27/0088", date(2026, 11, 12), Decimal("48500.00"), igst="8,730.00")))
+
+    files: dict[tuple[str, str], dict[str, dict]] = {}
+    for bill, entry in rows:
+        period = f"{parse_date(bill.invoice_date):%m%Y}"
+        suppliers = files.setdefault((bill.buyer_gstin, period), {})
+        suppliers.setdefault(bill.supplier_gstin, {
+            "ctin": bill.supplier_gstin, "trdnm": bill.supplier_name, "supprd": period, "inv": [],
+        })["inv"].append(entry)
+    SAMPLE_STATEMENTS_DIR.mkdir(parents=True, exist_ok=True)
+    for (gstin, period), suppliers in files.items():
+        write_json(SAMPLE_STATEMENTS_DIR / f"GSTR2B_{gstin}_{period}.json", {
+            "data": {"gstin": gstin, "rtnprd": period, "docdata": {"b2b": list(suppliers.values())}},
+        })
 
 
 def save_answers(path: Path, last_day: date, answers: list[dict]) -> None:

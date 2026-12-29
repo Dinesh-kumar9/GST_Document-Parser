@@ -1,0 +1,31 @@
+{
+ "data": {
+  "gstin": "29ZZZFD4821K1ZM",
+  "rtnprd": "052026",
+  "docdata": {
+   "b2b": [
+    {
+     "ctin": "24ZZZCS7590G1ZG",
+     "trdnm": "Sabarmati Textiles",
+     "supprd": "052026",
+     "inv": [
+      {
+       "inum": "ST/26-27/0112",
+       "typ": "R",
+       "dt": "03-05-2026",
+       "val": 137220.0,
+       "rev": "Y",
+       "itcavl": "Y",
+       "rsn": "",
+       "txval": 137220.0,
+       "igst": 0.0,
+       "cgst": 0.0,
+       "sgst": 0.0,
+       "cess": 0
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

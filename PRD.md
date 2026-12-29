@@ -24,6 +24,7 @@ Accountants and small businesses enter supplier invoices by hand and check the G
 
 Reading an invoice is therefore not enough to stand out. The research should test these possible gaps:
 
+- Tax credit at risk, in rupees, starting from the invoice itself, so it shows whether the bill or the supplier's report is wrong
 - Clear reasons for every flag, so a junior can fix it without asking a senior
 - Phone photos and poor scans
 - Bills in regional languages
@@ -100,7 +101,7 @@ All checks are ordinary code with automated tests. Amounts may differ by up to â
 
 - **Whether a GSTIN is active.** A correct check digit only shows that the number is well formed. The screen will link to the GST portal for a manual lookup.
 - **Whether the right rate or HSN code was used** for the item sold.
-- **Whether tax credit can be claimed.**
+- **Whether tax credit can be claimed.** Matching with GSTR-2B (F14) shows one condition only.
 
 The product must say this on screen, so that nobody reads "Passed" as tax advice.
 
@@ -130,10 +131,11 @@ If a value is not visible, the AI must return "not found". It must never guess.
 | F9 | Changeable AI model | Switching models needs only a settings change | Must |
 | F10 | Login and separation | One firm can never see another firm's documents | Must, before real users |
 | F11 | Deletion | Documents are deleted on request, and after 30 days by default | Must, before real users |
+| F14 | Tax credit at risk | Matches invoices with an uploaded GSTR-2B file and shows the rupees at risk, the reason and a draft message for the supplier | Must |
 | F12 | Tally import file | Approved invoices can be imported into TallyPrime | Next |
 | F13 | Live GSTIN status | Shows active or cancelled | Next |
 
-**Not in version 1:** filing GST returns, matching with GSTR-2B, WhatsApp upload, e-invoice QR checks, handwriting, a mobile app, and training our own model.
+**Not in version 1:** filing GST returns, downloading GSTR-2B automatically, WhatsApp upload, e-invoice QR checks, handwriting, a mobile app, and training our own model.
 
 ## 9. Measuring success
 

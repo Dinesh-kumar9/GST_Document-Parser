@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, messageOf, type Client, type Invoice, type Session, type Summary } from './api'
+import { CreditPage } from './CreditPage'
 import { ResultsPage } from './ResultsPage'
 import { ReviewPage } from './ReviewPage'
 import { Empty, Icon } from './ui'
 import { UploadPage } from './UploadPage'
 import { useBatch } from './useBatch'
 
-const PAGES = ['upload', 'review', 'results'] as const
+const PAGES = ['upload', 'review', 'results', 'credit'] as const
 type Page = (typeof PAGES)[number]
+const TITLES: Record<Page, string> = { upload: 'Upload', review: 'Review', results: 'Results', credit: 'Tax credit' }
 
 function readAddress(): { page: Page; id: number | null } {
   const [page, id] = window.location.hash.replace(/^#\//, '').split('/')
@@ -87,7 +89,7 @@ export function App() {
           {PAGES.map((page) => (
             <a key={page} href={`#/${page}`} aria-current={address.page === page ? 'page' : undefined}>
               <Icon name={page} />
-              {page[0]!.toUpperCase() + page.slice(1)}
+              {TITLES[page]}
               {page === 'review' && waiting.length > 0 && <span className="count">{waiting.length}</span>}
             </a>
           ))}
@@ -124,7 +126,8 @@ export function App() {
           : address.page === 'review' ? (
             <ReviewPage demo={session.demo} waiting={waiting} chosen={address.id} person={person}
               drafts={drafts} setDrafts={setDrafts} refresh={refresh} />
-          ) : <ResultsPage clientId={clientId} invoices={invoices} chosen={address.id} person={person} refresh={refresh} />}
+          ) : address.page === 'credit' ? <CreditPage key={clientId} session={session} clientId={clientId} count={invoices.length} />
+          : <ResultsPage clientId={clientId} invoices={invoices} chosen={address.id} person={person} refresh={refresh} />}
         <Advice className="advice-small" />
       </main>
       {addingClient && (

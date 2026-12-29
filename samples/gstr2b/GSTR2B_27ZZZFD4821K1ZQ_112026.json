@@ -1,0 +1,52 @@
+{
+ "data": {
+  "gstin": "27ZZZFD4821K1ZQ",
+  "rtnprd": "112026",
+  "docdata": {
+   "b2b": [
+    {
+     "ctin": "27ZZZCS3156C1ZW",
+     "trdnm": "Sunrise Packaging",
+     "supprd": "112026",
+     "inv": [
+      {
+       "inum": "SP/26-27/110",
+       "typ": "R",
+       "dt": "27-11-2026",
+       "val": 107094.06,
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "txval": 91304.0,
+       "igst": 0.0,
+       "cgst": 7895.03,
+       "sgst": 7895.03,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "07ZZZCY8601H1ZI",
+     "trdnm": "Yamuna Computers",
+     "supprd": "112026",
+     "inv": [
+      {
+       "inum": "YC/26-27/0088",
+       "typ": "R",
+       "dt": "12-11-2026",
+       "val": 57230.0,
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "txval": 48500.0,
+       "igst": 8730.0,
+       "cgst": 0.0,
+       "sgst": 0.0,
+       "cess": 0
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

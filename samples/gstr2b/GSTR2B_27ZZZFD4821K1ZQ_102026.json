@@ -1,0 +1,31 @@
+{
+ "data": {
+  "gstin": "27ZZZFD4821K1ZQ",
+  "rtnprd": "102026",
+  "docdata": {
+   "b2b": [
+    {
+     "ctin": "33ZZZCM5378E1ZT",
+     "trdnm": "Marina Office Supplies",
+     "supprd": "102026",
+     "inv": [
+      {
+       "inum": "MOS/26-27/0111",
+       "typ": "R",
+       "dt": "01-10-2026",
+       "val": 444076.72,
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "txval": 377067.75,
+       "igst": 67008.97,
+       "cgst": 0.0,
+       "sgst": 0.0,
+       "cess": 0
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

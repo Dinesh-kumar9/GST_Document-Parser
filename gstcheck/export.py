@@ -13,6 +13,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from gstcheck import store
 from gstcheck.checks import CHECK_NAMES, parse_amount
+from gstcheck.gstr2b import Report
 from gstcheck.models import Invoice, InvoiceLine, field_label
 
 NOTE = ("“Passed” is not tax advice. This file does not show that a GSTIN is active, that the right rate or HSN "
@@ -24,8 +25,8 @@ AMOUNTS = {
 YES_NO = {True: "Yes", False: "No", None: ""}
 
 
-def to_excel(invoices: list[sqlite3.Row]) -> bytes:
-    """Return an .xlsx file with fields, status and reasons."""
+def to_excel(invoices: list[sqlite3.Row], credit: Report | None = None) -> bytes:
+    """Return an .xlsx file with fields, status, reasons and the match with GSTR-2B."""
     book = Workbook()
     summary, lines, checks = book.active, book.create_sheet("Lines"), book.create_sheet("Checks")
     summary.title = "Invoices"
@@ -44,7 +45,18 @@ def to_excel(invoices: list[sqlite3.Row]) -> bytes:
         for check in store.checks_of(row):
             _row(checks, [name, check.check_id, CHECK_NAMES[check.check_id], check.outcome, check.message])
 
-    for sheet, wide in ((summary, "C"), (lines, "C"), (checks, "E")):
+    sheets = [(summary, "C"), (lines, "C"), (checks, "E")]
+    if credit:
+        sheets.append((matches := book.create_sheet("Tax credit"), "G"))
+        _header(matches, ["File", "Result", "Supplier", "GST on the bill", "GST in GSTR-2B", "Credit at risk", "Reason"])
+        for line in credit.lines:
+            _row(matches, [line.bill.filename, line.match, line.bill.invoice.supplier_name, line.tax, line.reported,
+                           line.at_risk, line.message])
+        for entry in credit.no_bill:
+            _row(matches, ["(no bill here)", "Only in GSTR-2B", entry.supplier_name, None, entry.tax, None,
+                           f"Invoice {entry.number}, {entry.day:%d %b %Y}. Ask for the bill, or check that it is yours."])
+
+    for sheet, wide in sheets:
         for index in range(1, sheet.max_column + 1):
             sheet.column_dimensions[get_column_letter(index)].width = 20
         sheet.column_dimensions[wide].width = 60

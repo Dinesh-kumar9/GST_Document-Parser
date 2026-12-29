@@ -1,0 +1,31 @@
+{
+ "data": {
+  "gstin": "29ZZZFD4821K1ZM",
+  "rtnprd": "082025",
+  "docdata": {
+   "b2b": [
+    {
+     "ctin": "29ZZZCA1234A1ZN",
+     "trdnm": "Asha Paper Works",
+     "supprd": "082025",
+     "inv": [
+      {
+       "inum": "APW/25-26/0103",
+       "typ": "R",
+       "dt": "05-08-2025",
+       "val": 480378.6,
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "txval": 407100.5,
+       "igst": 0.0,
+       "cgst": 36639.05,
+       "sgst": 36639.05,
+       "cess": 0
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

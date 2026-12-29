@@ -1,6 +1,7 @@
 """Tests of the web API: demo mode with the samples, and live mode with stand-in AIs."""
 
 import io
+from datetime import date
 
 import pytest
 from conftest import CLIENT, FakeReader, picture
@@ -63,8 +64,35 @@ def test_from_samples_to_excel(demo):
     assert demo.post("/api/invoices/4/approve", json=ME | {"invoice": detail["invoice"]}).json() == {"status": "Approved"}
     assert demo.post("/api/invoices/5/reject", json=ME).json() == {"status": "Rejected"}
     book = load_workbook(io.BytesIO(demo.get("/api/clients/1/export").content))
-    assert book.sheetnames == ["Invoices", "Lines", "Checks"]
+    assert book.sheetnames == ["Invoices", "Lines", "Checks", "Tax credit"]
     assert [row[1].value for row in book["Invoices"].iter_rows(min_row=5, max_row=6)] == ["Approved", "Rejected"]
+
+
+def test_tax_credit_from_the_samples(demo, monkeypatch):
+    monkeypatch.setattr("backend.main.today_in_india", lambda: date(2026, 12, 30))
+    add_samples(demo)
+    before = demo.get("/api/clients/1/credit").json()
+    assert (before["at_risk"], before["unknown"]) == ("₹0", "₹2,67,648.96")  # nothing is claimed without GSTR-2B
+    credit = demo.post("/api/clients/1/statements/samples").json()
+    assert (credit["at_risk"], credit["matched"], credit["unknown"]) == ("₹52,264.27", "₹2,15,384.69", "₹0")
+    assert (credit["stopped"], credit["no_bill_tax"], credit["late"]) == ("₹4,74,689", "₹8,730", "₹10,573.74")
+    assert [line["match"] for line in credit["lines"]] == [
+        "Matches", "Not in GSTR-2B", "Amounts differ", "Amounts differ", "Details differ", "Duplicate",
+        "Check separately", "Amounts differ", "Amounts differ", "Details differ", "Matches", "Check separately",
+    ]
+    assert [item["supplier"] for item in credit["messages"]][0] == "Sunrise Packaging"
+    assert demo.get("/api/invoices/1").json()["status"] == "Passed"  # matching never changes a status
+    sheet = load_workbook(io.BytesIO(demo.get("/api/clients/1/export").content))["Tax credit"]
+    assert sheet["F3"].value == 21517.91
+
+
+def test_statement_files_that_are_refused(demo, live):
+    file = {"file": ("2b.json", b"{}")}
+    assert demo.post("/api/clients/1/statements", files=file).status_code == 403
+    refused = live.post("/api/clients/1/statements", files=file)
+    assert refused.status_code == 422 and "not a GSTR-2B" in refused.json()["detail"]
+    assert "not one of this client" in live.post("/api/clients/1/statements/samples").json()["detail"]
+    assert live.get("/api/clients/99/credit").status_code == 404
 
 
 def test_demo_visitors_cannot_see_each_other(demo):

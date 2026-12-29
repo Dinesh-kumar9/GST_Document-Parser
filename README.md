@@ -1,11 +1,21 @@
 # GST Document Checker
 
-Reads purchase invoices, checks the GST details and flags errors.
+Reads purchase invoices, checks the GST details and shows how much tax credit is at risk.
 **AI reads, code checks, a person decides.**
 
 ![The review screen: the queue, the invoice and its details side by side](screenshot.png)
 
-Two different AI models read each invoice. Code compares the two reads and runs 13 GST checks. An invoice passes only if the reads agree and no check finds a problem. Everything else goes to a person, who can ask an AI agent for a second look. See [ARCHITECTURE.md](ARCHITECTURE.md).
+Two different AI models read each invoice. Code compares the two reads and runs 13 GST checks. An invoice passes only if the reads agree and no check finds a problem. Everything else goes to a person, who can ask an AI agent for a second look. See [ARCHITECTURE.md](ARCHITECTURE.md) or the short guide, [how-it-works.pdf](how-it-works.pdf).
+
+## The problem it addresses
+
+A business can generally claim GST credit only for invoices that its supplier reported, so that they appear in its monthly GSTR-2B statement. A wrong GSTIN, a mistyped invoice number or an invoice the supplier never reported can delay or lose that credit, and finding these by hand is slow.
+
+The **Tax credit** page compares each invoice with GSTR-2B and shows the rupees at risk, the reason, the last date to claim and a draft message for the supplier. Because it starts from the invoice itself, it can also say which side is probably wrong: the bill or the supplier's report.
+
+On the 12 made-up samples it finds ₹52,264 of credit at risk and ₹4,74,689 of duplicate or overcharged bills. These show how it works. They are not savings from a real business.
+
+![The Tax credit page: the amounts at risk, then each invoice with its reason](screenshot-tax-credit.png)
 
 ![Architecture](architecture-diagram.png)
 
@@ -80,11 +90,14 @@ A free service sleeps after 15 minutes without visitors, and the next visit take
 - [ ] Phase 5: evaluation (built; the full tests are not finished)
 - [ ] Phase 6: AI agent (built; must show that it helps)
 - [ ] Phase 7: live demo (ready to host; not yet online)
+- [x] Phase 8: tax credit at risk (GSTR-2B matching)
 
 ## Limits
 
 - **Made-up invoices only.** Free AI services may use what you send them. The scans and photos are simulated, so real invoices may give worse results.
 - **"Passed" is not tax advice.** It does not show that a GSTIN is active, that the right rate or HSN code was used, or that tax credit can be claimed.
+- **“Credit at risk” is not a final loss.** Many mismatches can be corrected. “Matches” does not mean the credit can be claimed, because other conditions apply. Cess and credit notes are not compared.
+- **GSTR-2B files were made up too.** Their layout follows a [published test file](https://github.com/resilient-tech/india-compliance), not a real download, so try a real file from the GST portal before relying on it. Only the JSON download works, not Excel.
 - **GST rates need confirming.** `reference/gst_rates.csv` was made from secondary sources and has not been checked against the official CBIC notifications.
 - **Both AI models are from Google.** They may sometimes make the same mistake, and then comparing them does not catch it. The other checks still run.
 - **There is no login.** Run the app on your own computer, or online in demo mode only.
